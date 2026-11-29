@@ -1,0 +1,204 @@
+// Akandray — application web légère (aucune dépendance, ~15 Kio).
+// Sécurité : aucune donnée n'est insérée comme HTML (pas d'innerHTML) ; le
+// jeton est gardé en sessionStorage (perdu à la fermeture de l'onglet).
+// Transparence : le navigateur RECALCULE lui-même la chaîne d'empreintes (F13),
+// les frais (F3), la cagnotte (F2) et le tirage (F8) ; il ne croit pas le serveur.
+"use strict";
+const API = window.AKANDRAY_API;
+let langue = localStorage.getItem("langue") || "mg";
+const t = (k) => (T[langue] && T[langue][k]) || T.fr[k] || k;
+const $app = document.getElementById("app");
+
+function h(tag, attrs, ...enfants) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of enfants.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return e;
+}
+const ar = (n) => new Intl.NumberFormat(langue === "fr" ? "fr-FR" : "fr-FR").format(n) + " Ar";
+function afficher(...noeuds) { $app.replaceChildren(...noeuds); window.scrollTo(0, 0); }
+function message(texte, classe) { return h("p", { class: "message " + (classe || "") }, texte); }
+
+async function appel(methode, chemin, corps) {
+  const r = await fetch(API + chemin, {
+    method: methode,
+    headers: Object.assign({ "Content-Type": "application/json" },
+      sessionStorage.jeton ? { Authorization: "Bearer " + sessionStorage.jeton } : {}),
+    body: corps ? JSON.stringify(corps) : undefined,
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && chemin !== "/connexion") { delete sessionStorage.jeton; location.hash = "#/connexion"; }
+  if (!r.ok) throw Object.assign(new Error(d.erreur || "erreur"), { code: d.erreur, statut: r.status });
+  return d;
+}
+async function sha256hex(texte) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+function champ(nom, cle, type, extra) {
+  return [h("label", { for: nom }, t(cle)), h(type === "textarea" ? "textarea" : "input",
+    Object.assign({ id: nom, name: nom, type: type || "text", required: true }, extra || {}))];
+}
+function formulaire(enfants, action) {
+  const f = h("form", {}, ...enfants);
+  f.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const b = f.querySelector("button[type=submit]"); b.disabled = true;
+    try { await action(Object.fromEntries(new FormData(f))); }
+    catch (e) { f.append(message(t(e.code) !== e.code ? t(e.code) : t("erreur") + " (" + (e.code || "") + ")", "alerte")); }
+    finally { b.disabled = false; }
+  });
+  return f;
+}
+
+// --------------------------------------------------------------------- vues
+const vues = {
+  async connexion() {
+    afficher(h("h1", {}, t("connexion")), formulaire([
+      ...champ("identifiant", "identifiant", "text", { autocomplete: "username" }),
+      ...champ("mdp", "mdp", "password", { autocomplete: "current-password" }),
+      h("p", {}, h("button", { type: "submit" }, t("connexion")))], async (d) => {
+        const r = await appel("POST", "/connexion", { identifiant: d.identifiant, mot_de_passe: d.mdp });
+        sessionStorage.jeton = r.jeton; location.hash = "#/";
+      }), h("p", {}, t("pas_de_compte"), " ", h("a", { href: "#/inscription" }, t("inscription"))));
+  },
+  async inscription() {
+    afficher(h("h1", {}, t("inscription")), formulaire([
+      ...champ("nom", "nom"), ...champ("email", "email", "email"),
+      ...champ("telephone", "telephone", "tel", { placeholder: "032 12 345 67" }),
+      ...champ("mdp", "mdp", "password", { minlength: 10, autocomplete: "new-password" }),
+      h("label", { for: "langue_pref" }, t("langue_pref")),
+      h("select", { id: "langue_pref", name: "langue" }, h("option", { value: "mg" }, "Malagasy"), h("option", { value: "fr" }, "Français")),
+      h("p", {}, h("button", { type: "submit" }, t("inscription")))], async (d) => {
+        await appel("POST", "/inscription", { nom: d.nom, email: d.email, telephone: d.telephone, mot_de_passe: d.mdp, langue: d.langue });
+        location.hash = "#/connexion";
+      }), h("p", {}, t("deja_compte"), " ", h("a", { href: "#/connexion" }, t("connexion"))));
+  },
+  async accueil() {
+    const d = await appel("GET", "/moi");
+    const tontines = d.tontines.length ? d.tontines.map((x) => h("div", { class: "carte" },
+      h("a", { href: "#/tontine/" + x.id }, h("strong", {}, x.nom)), " ",
+      h("span", { class: "etiquette" }, t("statut_" + x.statut)), x.tresorier ? h("span", { class: "doux" }, " · " + t("tresorier")) : null,
+      h("div", { class: "doux" }, `${x.membres}/${x.nb_membres} ${t("membres").toLowerCase()}`))) : [h("p", { class: "doux" }, t("aucune"))];
+    const invitations = d.invitations.map((i) => h("div", { class: "carte" },
+      h("strong", {}, i.tontine), h("div", { class: "doux" }, `${ar(i.montant_min)} · ${i.nb_membres} ${t("membres").toLowerCase()} · ${i.places_restantes} ${t("places")}`),
+      i.ma_reponse === null ? h("div", { class: "ligne" },
+        h("button", { onclick: () => repondre(i.invitation_id, true) }, t("accepter")),
+        h("button", { class: "second", onclick: () => repondre(i.invitation_id, false) }, t("refuser")))
+        : h("p", { class: "doux" }, i.ma_reponse ? "✓ " + t("accepter") : t("refuser"))));
+    const admettre = d.a_admettre.map((a) => h("div", { class: "carte ligne" }, h("span", {}, `${a.nom} → ${a.tontine}`),
+      h("button", { onclick: async () => { await appel("POST", `/invitations/${a.invitation_id}/admission`); router(); } }, t("admettre"))));
+    afficher(h("h1", {}, d.moi.nom),
+      admettre.length ? [h("h2", {}, t("a_admettre")), ...admettre] : [],
+      invitations.length ? [h("h2", {}, t("invitations")), ...invitations] : [],
+      h("h2", {}, t("mes_tontines")), ...tontines,
+      h("p", { class: "ligne" }, h("a", { class: "bouton", href: "#/creer" }, t("creer")), h("a", { href: "#/flux" }, t("flux")), h("a", { href: "#/admin" }, t("admin"))));
+  },
+  async creer() {
+    afficher(h("h1", {}, t("creer")), message(t("definitif")), formulaire([
+      ...champ("nom", "nom_tontine", "text", { maxlength: 60 }),
+      ...champ("montant_min", "montant_min", "number", { min: 100, step: 100 }),
+      ...champ("premiere", "premiere", "date"),
+      ...champ("nb", "nb_membres", "number", { min: 5, max: 10, value: 5 }),
+      ...champ("invites", "invites", "textarea", { rows: 6 }),
+      h("p", {}, h("button", { type: "submit" }, t("creer")))], async (d) => {
+        const r = await appel("POST", "/tontines", { nom: d.nom, montant_min: parseInt(d.montant_min, 10), premiere_echeance: d.premiere,
+          nb_membres: parseInt(d.nb, 10), invites: d.invites.split(/\n+/).map((x) => x.trim()).filter(Boolean) });
+        location.hash = "#/tontine/" + r.id;
+      }));
+  },
+  async tontine(id) {
+    const v = await appel("GET", "/tontines/" + id);
+    const verif = h("div", {});
+    const mes = v.mes_paiements.map((p) => h("tr", {}, h("td", {}, h("code", {}, p.reference)), h("td", {}, t(p.statut))));
+    const retards = v.mes_retards.map((r) => message(`${t("retard")} ${r.tour} : ${ar(r.manque)} ${t("manque")}.`));
+    // F2/F3 recalculés dans le navigateur, à partir des cotisations visibles
+    const controle = (x) => {
+      const brut = v.cotisations.filter((c) => c.tour === x.tour).reduce((s, c) => s + c.montant, 0);
+      const frais = Math.floor((brut * v.nb_membres) / 100);
+      return brut === x.brut && frais === x.frais && x.net === brut - frais;
+    };
+    afficher(h("h1", {}, v.nom), h("p", {}, h("span", { class: "etiquette" }, t("statut_" + v.statut)), " ",
+      h("span", { class: "doux" }, `${ar(v.montant_min)} · ${t("frais")} ${v.frais_pourcentage} % · ${t("tresorier")} : ${v.tresorier}`)),
+      retards,
+      v.statut === "active" ? [h("h2", {}, t("declarer")), formulaire([...champ("reference", "reference", "text", { autocapitalize: "characters" }),
+        h("p", {}, h("button", { type: "submit" }, t("envoyer")))], async (d) => {
+          await appel("POST", `/tontines/${id}/cotisations`, { reference: d.reference }); router();
+        })] : [],
+      mes.length ? [h("h2", {}, t("mes_paiements")), h("table", {}, mes)] : [],
+      h("h2", {}, t("cagnotte")), h("p", {}, h("strong", {}, ar(v.cagnotte_en_cours))),
+      h("h2", {}, t("membres")), h("ol", {}, v.membres.map((m) => h("li", {}, m.nom))),
+      h("h2", {}, t("echeances")), h("ol", {}, v.echeances.map((d) => h("li", {}, d))),
+      h("h2", {}, t("versements")), h("table", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, ""), h("th", { class: "n" }, t("brut")), h("th", { class: "n" }, t("frais")), h("th", { class: "n" }, t("net")), h("th", {}, "")),
+        v.versements.map((x) => h("tr", {}, h("td", {}, x.tour), h("td", {}, x.beneficiaire), h("td", { class: "n" }, ar(x.brut)), h("td", { class: "n" }, ar(x.frais)), h("td", { class: "n" }, ar(x.net)),
+          h("td", {}, controle(x) ? h("span", { class: "ok", title: "brut = Σ cotisations, frais = ⌊brut·N/100⌋" }, "✓") : h("span", { class: "alerte" }, "✗"),
+            x.pour_moi && x.reference_orange && !x.confirme ? h("button", { onclick: async () => { await appel("POST", `/tontines/${id}/versements/${x.tour}/confirmation`); router(); } }, t("confirmer_reception")) : null)))),
+      h("h2", {}, t("cotisations")), h("table", {}, v.cotisations.map((c) => h("tr", {}, h("td", {}, c.date), h("td", {}, c.membre), h("td", {}, "#" + c.tour), h("td", { class: "n" }, ar(c.montant))))),
+      h("h2", {}, t("verifier")), h("p", { class: "doux" }, h("code", {}, v.chaine.tete)),
+      h("button", { class: "second", onclick: () => verifierTout(v, verif) }, t("verifier")), verif);
+  },
+  async flux() {
+    const d = await appel("GET", "/flux");
+    afficher(h("h1", {}, t("flux")), h("table", {}, d.evenements.slice().reverse().map((e) => h("tr", {},
+      h("td", {}, e.date), h("td", {}, e.tontine), h("td", {}, e.type), h("td", {}, e.membre || e.beneficiaire || ""),
+      h("td", { class: "n" }, e.montant != null ? ar(e.montant) : e.net != null ? ar(e.net) : "")))));
+  },
+  async admin() {
+    const d = await appel("GET", "/admin/ordres");
+    afficher(h("h1", {}, t("ordres")), d.ordres.map((o) => h("div", { class: "carte" },
+      h("strong", {}, `${ar(o.montant)} → ${o.telephone}`), h("div", { class: "doux" }, `${o.type} · ${o.tontine_id} · ${o.tour || o.declaration_id}`),
+      formulaire([...champ("ref" + (o.tour || o.declaration_id), "ref_orange"), h("button", { type: "submit" }, t("envoyer"))], async (x) => {
+        const ref = Object.values(x)[0];
+        const chemin = o.type === "versement" ? `/admin/versements/${o.tontine_id}/${o.tour}` : `/admin/remboursements/${o.tontine_id}/${o.declaration_id}`;
+        await appel("POST", chemin, { reference_orange: ref }); router();
+      }))));
+  },
+};
+
+async function verifierTout(v, zone) {
+  const j = await appel("GET", `/tontines/${v.id}/journal`);
+  let prec = j.genese, ok = true;
+  for (const m of j.maillons) {
+    const calc = await sha256hex(`${prec}|${m.seq}|${m.chaine}|${m.type}|${m.contenu}`);
+    if (m.empreinte_prec !== prec || calc !== m.empreinte) { ok = false; break; }
+    prec = m.empreinte;
+  }
+  if (ok && v.chaine.ancre) {   // la tête ancrée (S3, Object Lock) doit figurer dans la chaîne recalculée
+    const a = j.maillons[v.chaine.ancre.seq - 1];
+    ok = !!a && a.empreinte === v.chaine.ancre.empreinte;
+  }
+  let tirages = true;           // F8 : bénéficiaire = restants[graine mod |restants|]
+  for (const x of v.tirages) {
+    const base = `akandray/tirage/v1|${v.id}|${x.tour}|${x.ronde_balise}|${x.alea}`;
+    const g = BigInt("0x" + (await sha256hex(base + "|1")) + (await sha256hex(base + "|2")));
+    tirages = tirages && x.restants[Number(g % BigInt(x.restants.length))] === x.beneficiaire_id;
+  }
+  zone.replaceChildren(message(ok ? t("chaine_ok") : t("chaine_ko"), ok ? "ok" : "alerte"),
+    v.tirages.length ? message((tirages ? "✓ " : "✗ ") + t("tirage_ok"), tirages ? "ok" : "alerte") : "");
+}
+
+async function repondre(inv, accepte) { await appel("POST", `/invitations/${inv}/reponse`, { accepte }); router(); }
+
+function traduireStatique() {
+  document.documentElement.lang = langue;
+  document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.dataset.t)));
+  document.getElementById("langue").textContent = langue === "mg" ? "FR" : "MG";
+  document.getElementById("deconnexion").hidden = !sessionStorage.jeton;
+}
+async function router() {
+  traduireStatique();
+  const [, page, arg] = (location.hash || "#/").split("/");
+  try {
+    if (!sessionStorage.jeton && page !== "inscription") return vues.connexion();
+    await (vues[page] || vues.accueil)(arg);
+  } catch (e) {
+    afficher(message(e.statut === 404 ? "404" : t("erreur"), "alerte"), h("a", { href: "#/" }, "←"));
+  }
+}
+document.getElementById("langue").onclick = () => { langue = langue === "mg" ? "fr" : "mg"; localStorage.setItem("langue", langue); router(); };
+document.getElementById("deconnexion").onclick = () => { delete sessionStorage.jeton; location.hash = "#/connexion"; router(); };
+window.addEventListener("hashchange", router);
+router();

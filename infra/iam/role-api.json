@@ -1,0 +1,46 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Journaux",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:000000000000:log-group:/aws/lambda/akandray-*"
+    },
+    {
+      "Sid": "Secrets",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": [
+        "arn:aws:secretsmanager:us-east-1:000000000000:secret:akandray/base-*",
+        "arn:aws:secretsmanager:us-east-1:000000000000:secret:akandray/pseudonymes-*"
+      ]
+    },
+    {
+      "Sid": "Decision",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:InvokeFunction"
+      ],
+      "Resource": "arn:aws:lambda:us-east-1:000000000000:function:akandray-authz"
+    },
+    {
+      "Sid": "LireAncres",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::akandray-ancres",
+        "arn:aws:s3:::akandray-ancres/ancres/*"
+      ]
+    }
+  ]
+}

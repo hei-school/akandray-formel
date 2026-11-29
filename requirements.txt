@@ -1,0 +1,12 @@
+boto3==1.44.13
+cedarpy==4.12.2
+cryptography==46.0.7
+Flask==3.1.3
+hypothesis==6.168.5
+mutmut==2.5.1
+pip_audit==2.10.1
+psycopg==3.3.9
+psycopg-binary==3.3.9
+PyJWT==2.15.1
+pytest==9.2.0
+requests==2.34.2

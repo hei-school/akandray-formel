@@ -1,0 +1,64 @@
+# Environnement local complet, SANS compte LocalStack et SANS identifiants AWS.
+#
+# LocalStack est épinglé sur 4.14.0, dernière version publiée avant le passage
+# aux versions calendaires (2026.x) qui exigent un jeton LocalStack. Les
+# identifiants AWS utilisés par les scripts sont les valeurs factices « test »
+# acceptées par LocalStack ; aucun appel ne part vers un vrai compte AWS.
+name: akandray
+
+services:
+  postgres:                     # à la place de Neon
+    build: ../db
+    environment:
+      POSTGRES_PASSWORD: postgres_local
+      POSTGRES_DB: akandray
+    ports: ["127.0.0.1:55432:5432"]
+    networks: [reseau]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d akandray"]
+      interval: 2s
+      retries: 30
+
+  pgbouncer:                    # mode transaction, comme le pooler de Neon
+    image: edoburu/pgbouncer:latest
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: akandray
+      DB_USER: akandray_app
+      DB_PASSWORD: akandray_app_local
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      LISTEN_PORT: "6432"
+      MAX_CLIENT_CONN: "500"
+      DEFAULT_POOL_SIZE: "20"
+    ports: ["127.0.0.1:56432:6432"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [reseau]
+
+  fake-services:                # faux Vola + fausse balise drand
+    build: ../fake_services
+    environment:
+      VOLA_CLE_API: cle-vola-locale
+      NUMERO_AKANDRAY: "+261320000001"
+      BALISE_STRICTE: "0"
+    ports: ["127.0.0.1:58080:8080"]
+    networks: [reseau]
+
+  localstack:
+    image: localstack/localstack:4.14.0
+    environment:
+      SERVICES: lambda,s3,apigateway,secretsmanager,events,sns,ses,logs,iam,sts,kms
+      LAMBDA_DOCKER_NETWORK: akandray_reseau
+      LAMBDA_RUNTIME_ENVIRONMENT_TIMEOUT: "90"
+      DISABLE_EVENTS: "1"         # pas de télémétrie
+      SKIP_SSL_CERT_DOWNLOAD: "1"
+    ports: ["127.0.0.1:4566:4566"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [reseau]
+
+networks:
+  reseau:
+    name: akandray_reseau

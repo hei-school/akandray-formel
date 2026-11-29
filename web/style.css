@@ -1,0 +1,27 @@
+:root{--fond:#fbf8f3;--texte:#1f2328;--doux:#5b6470;--accent:#0b6e4f;--accent2:#e7f3ee;--alerte:#9a3412;--bord:#e3ded6;--r:12px}
+@media (prefers-color-scheme:dark){:root{--fond:#15181c;--texte:#e8e6e3;--doux:#a5adb8;--accent:#4cc38a;--accent2:#1d2e27;--alerte:#f59e0b;--bord:#2c3138}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte)}
+header{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;border-bottom:1px solid var(--bord)}
+.logo{font-weight:700;font-size:1.2rem;color:var(--accent);text-decoration:none}
+nav button{margin-left:.5rem}
+main{max-width:40rem;margin:0 auto;padding:1rem}
+footer{max-width:40rem;margin:2rem auto;padding:0 1rem;color:var(--doux)}
+h1{font-size:1.4rem;margin:.5rem 0 1rem}
+h2{font-size:1.1rem;margin:1.5rem 0 .5rem}
+.carte{background:transparent;border:1px solid var(--bord);border-radius:var(--r);padding:1rem;margin:.75rem 0}
+label{display:block;margin:.75rem 0 .25rem;font-weight:600}
+input,select,textarea{width:100%;padding:.7rem;border:1px solid var(--bord);border-radius:8px;font:inherit;background:var(--fond);color:var(--texte)}
+button,.bouton{display:inline-block;padding:.65rem 1rem;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+button.second{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5}
+.ligne{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.doux{color:var(--doux)}
+.ok{color:var(--accent)}
+.alerte{color:var(--alerte)}
+.etiquette{display:inline-block;padding:.1rem .5rem;border-radius:999px;background:var(--accent2);font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{padding:.4rem .3rem;border-bottom:1px solid var(--bord);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+code{font-size:.8rem;word-break:break-all}
+.message{padding:.75rem;border-radius:8px;background:var(--accent2);margin:.75rem 0}

@@ -1,0 +1,19 @@
+// Schéma Cedar d'Akandray (séance 10). Les attributs sont lus dans la base par
+// la Lambda d'autorisation (point de décision), jamais fournis par l'appelant.
+entity Utilisateur = { admin: Bool };
+entity Plateforme;
+entity Tontine = { tresorier: Utilisateur, membres: Set<Utilisateur>, statut: String };
+entity Invitation = { tontine: Tontine, invite: Utilisateur, reponse: String };
+entity Versement = { tontine: Tontine, beneficiaire: Utilisateur };
+entity Remboursement = { tontine: Tontine };
+
+action voir_tontine, voir_journal, declarer_cotisation, modifier_parametres, retirer_membre, quitter_tontine
+  appliesTo { principal: Utilisateur, resource: Tontine };
+action repondre_invitation, admettre_membre
+  appliesTo { principal: Utilisateur, resource: Invitation };
+action confirmer_reception, enregistrer_versement
+  appliesTo { principal: Utilisateur, resource: Versement };
+action enregistrer_remboursement
+  appliesTo { principal: Utilisateur, resource: Remboursement };
+action creer_tontine, voir_flux, voir_ordres
+  appliesTo { principal: Utilisateur, resource: Plateforme };

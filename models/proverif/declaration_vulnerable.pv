@@ -1,0 +1,71 @@
+(* VARIANTE VULNÉRABLE.
+   Akandray — déclaration d'une référence Orange Money auprès de Vola (séance 11).
+
+   Propriété (F7, correspondance) :
+     ∀m,r,t. crédit(m,r,t) → ∃t'<t. payé(m,r,t')
+   traduite en ProVerif :
+     query m, r : event(Credit(m, r)) ==> event(Paye(m, r)).
+
+   Modèle d'attaquant (Dolev–Yao + membre malhonnête) :
+   * l'attaquant contrôle le canal public `c` ;
+   * il connaît les références des paiements des autres (un membre qui voit le
+     téléphone d'un autre, une capture d'écran du SMS d'Orange...) : la
+     référence est publiée sur `c` ;
+   * il possède son propre compte Akandray (identité `attaquant`) et peut
+     déclarer n'importe quelle référence en son nom ;
+   * il ne casse pas TLS : le lien membre->Akandray est authentifié par la
+     session (canal privé `tls_membre` paramétré par l'identité), et le lien
+     Akandray->Vola est authentifié par la clé d'API (canal privé `tls_vola`) ;
+   * Vola est honnête (H-VOLA-5) mais ne lie PAS la référence au déclarant :
+     il renvoie seulement le statut, le montant et le numéro du payeur.
+
+   Deux variantes, en deux fichiers qui ne diffèrent que par la ligne marquée
+   « CORRECTION » : declaration_vulnerable.pv (résultat attendu : false, avec
+   la trace d'attaque) et declaration_corrige.pv (attendu : true).
+   scripts/verify.sh vérifie les deux résultats. *)
+
+type identite.
+type reference.
+type numero.
+
+free c : channel.                      (* réseau public, contrôlé par l'attaquant *)
+free tls_vola : channel [private].     (* Akandray <-> Vola, authentifié *)
+free attaquant : identite.             (* le membre malhonnête est un utilisateur légitime *)
+
+fun telephone(identite) : numero.      (* numéro Orange Money enregistré à l'inscription *)
+fun tls_membre(identite) : channel [private].  (* session authentifiée d'un membre *)
+
+event Paye(identite, reference).       (* le membre a payé r chez Orange *)
+event Declare(identite, reference).
+event Credit(identite, reference).
+
+query m : identite, r : reference; event(Credit(m, r)) ==> event(Paye(m, r)).
+
+(* L'attaquant parle à Akandray sous sa propre identité. *)
+let SessionAttaquant =
+  in(c, r : reference);
+  out(tls_membre(attaquant), r).
+
+(* Un membre honnête : paie, reçoit le SMS d'Orange (qui fuit), déclare. *)
+let Membre(m : identite) =
+  new r : reference;
+  event Paye(m, r);
+  (* Orange enregistre la transaction auprès de Vola *)
+  out(tls_vola, (r, telephone(m)));
+  (* la référence fuit vers l'attaquant (SMS visible, capture d'écran...) *)
+  out(c, r);
+  event Declare(m, r);
+  out(tls_membre(m), r).
+
+(* Akandray : reçoit une déclaration d'un membre authentifié, interroge Vola. *)
+let Akandray(m : identite) =
+  in(tls_membre(m), r : reference);
+  (* Vola répond : la transaction r a été payée par le numéro p *)
+  in(tls_vola, (=r, p : numero));
+  (* VULNÉRABLE : aucune comparaison entre le payeur rapporté par Vola et le déclarant *)
+  event Credit(m, r).
+
+process
+  ( !SessionAttaquant
+  | !(new m : identite; (!Membre(m) | !Akandray(m)))
+  | !Akandray(attaquant) )

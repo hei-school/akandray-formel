@@ -1,0 +1,19 @@
+# Secrets et état du déploiement local (clés de signature, mot de passe admin)
+.local/
+# Environnements et outils téléchargés
+.venv/
+.tools/
+# Artefacts de construction et de vérification
+.construction/
+.hypothesis/
+.pytest_cache/
+.mutmut-cache
+__pycache__/
+*.pyc
+# États et traces de TLC (plusieurs Go)
+models/tla/states/
+models/tla/*_TTrace_*
+# Corpus généré par le fuzzer (on ne garde que les graines .json)
+fuzz/corpus/*
+!fuzz/corpus/*.json
+.DS_Store

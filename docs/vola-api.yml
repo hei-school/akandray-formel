@@ -1,0 +1,70 @@
+# ---------------------------------------------------------------------------
+# HYPOTHÈSE DE TRAVAIL — à remplacer par doc/api.yml du dépôt Vola (HEI).
+#
+# Le dépôt Vola n'était pas accessible pendant la réalisation. Ce fichier
+# décrit l'API que le faux Vola (fake_services/) implémente et que le lecteur
+# src/akandray/core/vola.py accepte. Chaque champ utilisé par Akandray est
+# relié à une hypothèse de docs/02-hypotheses.md (H-VOLA-*). Si la vraie API
+# diffère, ce sont ces hypothèses qu'il faut revoir en premier.
+# ---------------------------------------------------------------------------
+openapi: 3.0.3
+info:
+  title: Vola — relevé des paiements Orange Money reçus (hypothèse)
+  version: "1.0-hypothese"
+servers:
+  - url: http://fake-services:8080/vola
+paths:
+  /v1/transactions/{reference}:
+    get:
+      summary: Statut d'une transaction Orange Money reçue sur le numéro du marchand
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9.\\-]{6,40}$" }
+        - name: X-Api-Key
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Transaction connue de Vola
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "404":
+          description: >
+            Référence inconnue POUR L'INSTANT : Vola relève les transactions
+            Orange avec un délai (jusqu'à un jour). Ce n'est PAS un rejet.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { error: { type: string, enum: [NOT_FOUND] } }
+        "401": { description: Clé d'API invalide }
+        "429": { description: Trop de requêtes }
+        "5XX": { description: Indisponibilité ; réessayer plus tard }
+components:
+  schemas:
+    Transaction:
+      type: object
+      required: [reference, status, amount, currency, payer_msisdn, payee_msisdn, transaction_date, updated_at]
+      properties:
+        reference: { type: string }
+        status:
+          type: string
+          enum: [PENDING, SUCCEEDED, FAILED]
+          description: >
+            NON MONOTONE : FAILED peut redevenir SUCCEEDED (rapprochement tardif
+            côté Orange). Seul SUCCEEDED a une signification définitive.
+        amount: { type: integer, minimum: 1, description: "Montant en ariary (entier)" }
+        currency: { type: string, enum: [MGA] }
+        payer_msisdn:
+          type: string
+          description: >
+            Numéro Orange Money qui a payé, tel que rapporté par Orange.
+            Vola NE VÉRIFIE PAS que ce numéro est celui de la personne qui
+            déclare la référence à Akandray : c'est à Akandray de le faire.
+        payee_msisdn: { type: string, description: "Numéro marchand crédité" }
+        transaction_date: { type: string, format: date-time, description: "Instant du paiement chez Orange" }
+        updated_at: { type: string, format: date-time }
