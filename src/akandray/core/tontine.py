@@ -23,6 +23,18 @@ from .registre import Credit, Registre, Versement
 from .vola import Inconnue, TransactionVola, normaliser_msisdn, reference_valide
 
 JOUR = 86400
+
+# ---------------------------------------------------------------------------
+# !!! CHOIX HUMAIN, FAIT MANUELLEMENT — NE PAS LE « DÉDUIRE » DU CODE NI DE LA SPEC !!!
+# Bug B3 (leçon inaugurale) : le dernier ami admis le soir de la 1re échéance ⇒ cagnotte de 0 Ar.
+# Formule :  ∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ
+# Δ = 14 jours a été CHOISI À LA MAIN par l'enseignant jouant le client (séance 2).
+# Aucun outil, aucune preuve, aucun agent ne peut fixer cette valeur : c'est une décision
+# dépendante de l'humain (human-dependent), comme le ton des SMS ou la sanction d'un impayé.
+# La changer, c'est changer la spécification : la faire valider par le client.
+# ---------------------------------------------------------------------------
+DELAI_DEMARRAGE = 14 * JOUR
+
 MONTANT_MIN_PLANCHER = 100
 MONTANT_MIN_PLAFOND = 10_000_000
 RE_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$")
@@ -108,6 +120,10 @@ class EtatTontine:
         return calendrier.echeances(self.premiere_echeance, self.nb_membres)
 
     def limite(self, tour: int) -> int:
+        # Précondition explicite : sans elle, limite(0) lisait echeances()[-1] (valide en Python)
+        # et rendait SILENCIEUSEMENT l'échéance du dernier tour (trouvé en séance 2).
+        if not (type(tour) is int and 1 <= tour <= self.nb_membres):
+            raise IndexError(f"tour {tour!r} hors de 1..{self.nb_membres}")
         return calendrier.instant_limite(self.echeances()[tour - 1])
 
     def registre(self) -> Registre:
@@ -223,6 +239,8 @@ def creer_tontine(tontine_id: str, tresorier: str, contacts_tresorier: set[str],
     aujourd_hui = calendrier.date_locale(maintenant)
     if not (aujourd_hui < premiere_echeance <= calendrier.ajouter_mois(aujourd_hui, 12)):
         raise Refus("echeance_invalide")
+    if maintenant > calendrier.instant_limite(premiere_echeance) - DELAI_DEMARRAGE:
+        raise Refus("echeance_invalide")   # B3 : la tontine ne pourrait jamais démarrer à temps
     if not (nb_membres - 1 <= len(invitations) <= 30):
         raise Refus("invitations_insuffisantes")
     contacts: dict[str, str] = {}
@@ -260,8 +278,10 @@ def repondre_invitation(e: EtatTontine, invitation_id: str, utilisateur: str, ac
 def admettre(e: EtatTontine, invitation_id: str, demandeur: str, maintenant: int) -> Resultat:
     if demandeur != e.tresorier:
         raise Refus("interdit")
-    if e.statut != "en_attente" or maintenant > e.limite(1):
+    if e.statut != "en_attente":
         raise Refus("tontine_deja_demarree")
+    if maintenant > e.limite(1) - DELAI_DEMARRAGE:
+        raise Refus("admissions_closes")   # B3 : démarrage(T) ≤ échéance(T, 1) − Δ
     inv = e.invitations.get(invitation_id)
     if inv is None or inv.reponse is not True or inv.admis:
         raise Refus("invitation_indisponible")
@@ -335,7 +355,7 @@ def traiter_echeances(e: EtatTontine, maintenant: int, balise, genese: int, peri
     """Expiration, versements dus, retards, rappels. `balise(ronde)` renvoie l'aléa hex ou None."""
     r = Resultat()
     if e.statut == "en_attente":
-        if maintenant > e.limite(1):
+        if maintenant > e.limite(1) - DELAI_DEMARRAGE:   # B3 : elle ne peut plus démarrer à temps
             r.ev("expiration", {"at": maintenant})
         return r
     if e.statut != "active" and e.statut != "terminee":

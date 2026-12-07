@@ -186,14 +186,30 @@ membre(u,T) ↔ u = trésorier(T) ∨ ∃i. invité(i,u,T) ∧ accepte(i) ∧ ad
 ```
 - **Vérifié par** : déclencheur `evenement_regles` (pgTAP) ; `test_seul_le_tresorier_admet_et_dans_la_limite_des_places` ; e2e.
 
+F15b — délai avant le premier tirage (bug B3, ajoutée en séance 2) :
+```
+∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ          Δ = 14 jours
+```
+- **Δ = 14 jours est un choix humain, fait manuellement** : aucun outil ne peut le fixer, il dépend du client.
+- **Traduction** : `DELAI_DEMARRAGE` ; refus `admissions_closes` dans `admettre`, `echeance_invalide` à la création,
+  expiration dès `échéance(T,1) − Δ` ([src/akandray/core/tontine.py](../src/akandray/core/tontine.py)).
+- **Vérifié par** : scénario B3 ([seance-2/corrige/akandray.feature](../seance-2/corrige/akandray.feature)).
+
 ## F16 — Contrat d'usage du client Vola (séance 6)
 
 ```
-∀r,t. requête_vola(r,t) → ∃t' ≤ t. déclaration(r,t')
-∀r. rejet_définitif(r) → payeur(r) ≠ déclarant(r) ∨ créditée_ailleurs(r) ∨ âge(r) ≥ 30 j
+∀d,t. requête_vola(r,t) → ∃t' ≤ t. déclaration(d,t')
+∀d. rejet_définitif(d) ↔ créditée_ailleurs(r) ∨ (SUCCEEDED(r) ∧ payeur(r) ≠ déclarant(d)) ∨ (¬SUCCEEDED(r) ∧ âge(d) ≥ 30 j)
 ```
-(« un statut FAILED n'est jamais définitif »)
-- **Vérifié par** : invariant `ContratVola` (TLC) ; `test_F16_failed_n_est_jamais_definitif_avant_le_delai` ; trace (journal du faux Vola).
+`d` est une déclaration ; `r` la référence de la transaction Orange Money qu'elle déclare (`r` dépend de `d`).
+Plusieurs déclarations peuvent porter la même référence (bug B2) : on quantifie sur `d`, pas sur la référence.
+(« un statut FAILED n'est jamais définitif avant 30 jours »)
+
+Version d'origine, corrigée en séance 2 : `∀r. rejet_définitif(r) → payeur(r) ≠ déclarant(r) ∨ créditée_ailleurs(r) ∨ âge(r) ≥ 30 j`.
+Elle n'écrivait que l'implication (le test de mutation a montré que la réciproque manquait), quantifiait sur la
+référence au lieu de la déclaration, et ne distinguait pas SUCCEEDED : prise en ↔, elle aurait exigé de rejeter
+un paiement réussi du bon payeur après 30 jours.
+- **Vérifié par** : invariant `ContratVola` (TLC) ; `test_F16_failed_n_est_jamais_definitif_avant_le_delai`, `test_F16_rejet_definitif_exactement_dans_les_cas_prevus` (les deux sens) ; trace (journal du faux Vola).
 
 ## F17 — Objectif de service
 

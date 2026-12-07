@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SECU1 · Séance 2 · Tester à partir d'une spécification</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --encre: #1d2125; --doux: #5d646b; --pale: #8a9096; --fond: #fbfaf7; --papier: #e8e5de;
+    --trait: #d9d5cc; --accent: #0f6b6b; --accent-pale: #e3efee; --alerte: #a8361f; --alerte-pale: #f6e6e1;
+    --ok: #2f6b2a; --ok-pale: #e6f0e2; --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--papier); color: var(--encre); font-family: var(--sans); }
+  #pile { transform-origin: top left; width: 1280px; }
+  .s { width: 1280px; height: 720px; background: var(--fond); position: relative; overflow: hidden;
+       padding: 54px 72px 64px; margin: 0 0 28px; display: flex; flex-direction: column; gap: 18px; }
+  .k { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 650; }
+  h1 { font-size: 54px; line-height: 1.08; margin: 0; letter-spacing: -.01em; font-weight: 720; }
+  h2 { font-size: 34px; line-height: 1.15; margin: 0; letter-spacing: -.005em; font-weight: 700; }
+  h3 { font-size: 15px; margin: 0 0 6px; letter-spacing: .08em; text-transform: uppercase; color: var(--doux); }
+  p, li { font-size: 19px; line-height: 1.45; margin: 0; }
+  ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+  .pied { position: absolute; left: 72px; right: 72px; bottom: 22px; display: flex; justify-content: space-between;
+          font-size: 12.5px; color: var(--pale); border-top: 1px solid var(--trait); padding-top: 9px; }
+  .grille { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+  .carte { border: 1px solid var(--trait); background: #fff; border-radius: 6px; padding: 16px 18px; }
+  .carte p, .carte li { font-size: 16.5px; }
+  .carte.acc { border-color: var(--accent); background: var(--accent-pale); }
+  .carte.al { border-color: #e2b9ad; background: var(--alerte-pale); }
+  .carte.ok { border-color: #bcd3b5; background: var(--ok-pale); }
+  .gros { font-size: 46px; font-weight: 750; line-height: 1; letter-spacing: -.02em; }
+  .f { font-family: var(--mono); font-size: 18px; background: #fff; border-left: 3px solid var(--accent);
+       padding: 12px 16px; line-height: 1.55; white-space: pre-wrap; }
+  .f.petit { font-size: 15.5px; }
+  code, .m { font-family: var(--mono); font-size: .88em; }
+  pre { margin: 0; font-family: var(--mono); font-size: 14.5px; line-height: 1.5; background: #fff;
+        border: 1px solid var(--trait); border-radius: 6px; padding: 12px 16px; white-space: pre; overflow: hidden; }
+  pre .c { color: var(--pale); } pre .kw { color: var(--accent); font-weight: 600; } pre .s2 { color: #8a4b12; }
+  table { border-collapse: collapse; width: 100%; font-size: 16.5px; }
+  th { text-align: left; font-weight: 650; color: var(--doux); font-size: 13px; letter-spacing: .06em;
+       text-transform: uppercase; border-bottom: 1.5px solid var(--encre); padding: 6px 10px; }
+  td { border-bottom: 1px solid var(--trait); padding: 7px 10px; vertical-align: top; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { font-size: 15.5px; color: var(--doux); }
+  .bandeau { margin-top: auto; font-size: 18px; border-top: 2px solid var(--encre); padding-top: 12px; }
+  .barre { height: 14px; background: var(--trait); border-radius: 2px; position: relative; }
+  .barre > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
+  .barre.al > i { background: var(--alerte); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase;
+         padding: 2px 8px; border-radius: 3px; background: var(--accent-pale); color: var(--accent); }
+  .tag.al { background: var(--alerte-pale); color: var(--alerte); }
+  table.serre .note { font-size: 12px; }
+  table.serre td { padding: 4px 8px; } table.serre th { padding: 4px 8px; }
+  .humain { color: var(--alerte); font-weight: 650; }
+  .carte.humain-c { border: 2px solid var(--alerte); background: var(--alerte-pale); }
+  .carte.humain-c p { color: var(--alerte); } .tag.ok { background: var(--ok-pale); color: var(--ok); }
+  .titre { justify-content: center; background: var(--encre); color: #f4f2ec; }
+  .titre .k { color: #7fc4c0; } .titre p { color: #c9c6bf; } .titre .pied { border-color: #3a3f44; color: #8d9297; }
+  .flux { display: flex; align-items: stretch; gap: 10px; }
+  .flux > .carte { flex: 1; } .flux > .fl { align-self: center; color: var(--pale); font-size: 26px; }
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    html, body { background: none; }
+    #pile { transform: none !important; }
+    .s { margin: 0; page-break-after: always; break-after: page; }
+  }
+</style>
+</head>
+<body>
+<div id="pile">
+
+<!-- ================================================================ TITRE -->
+<section class="s titre">
+  <div class="k">HEI · SECU1 · Séance 2 · Sûreté · test</div>
+  <h1>Tester à partir<br>d'une spécification</h1>
+  <p style="font-size:22px;max-width:900px">Couverture, erreurs du langage, mutation, scénarios en langage naturel :
+    ce que chaque technique vérifie, et ce qu'elle ne dit pas. Toutes les mesures sont faites sur
+    <span class="m">akandray-formel</span>.</p>
+  <p style="font-size:16px;margin-top:26px">45 min de cours · 1 h 15 de TP</p>
+  <div class="pied"><span>Sûreté et sécurité des SI à l'ère des agents IA</span><span>1</span></div>
+</section>
+
+<!-- ================================================================ PLAN -->
+<section class="s">
+  <div class="k">Le plan</div>
+  <h2>Une question par partie : qu'est-ce que ce test a vérifié ?</h2>
+  <div class="grille g5" style="margin-top:8px">
+    <div class="carte"><h3>1 · 8 min</h3><p><b>Couverture</b></p><p class="note">Les lignes exécutées, et ce qu'elles ne disent pas.</p></div>
+    <div class="carte"><h3>2 · 10 min</h3><p><b>Erreurs du langage</b></p><p class="note">Division par zéro, None, débordement : les assertions qu'on n'a pas écrites.</p></div>
+    <div class="carte"><h3>3 · 10 min</h3><p><b>Mutation</b></p><p class="note">Mesurer les tests en cassant le code exprès.</p></div>
+    <div class="carte"><h3>4 · 10 min</h3><p><b>Tests fonctionnels</b></p><p class="note">Des scénarios lisibles par le client.</p></div>
+    <div class="carte acc"><h3>5 · 7 min</h3><p><b>Conclusion</b></p><p class="note">Le langage naturel se traduit en logique, et la logique en outils.</p></div>
+  </div>
+  <div class="f" style="margin-top:14px">Correct(P) ⟺ ∀x ∈ Entrées. Spec(x, P(x))          un test choisit quelques x et évalue Spec(x, P(x)).</div>
+  <p>Tester n'a de sens que si <b>Spec</b> est écrite. Toute la séance revient à cette formule : quels <b>x</b> ont été essayés,
+    et surtout quelle partie de <b>Spec</b> a vraiment été évaluée.</p>
+  <div class="pied"><span>Séance 2 · Tester à partir d'une spécification</span><span>2</span></div>
+</section>
+
+<!-- ================================================================ 1 · COUVERTURE -->
+<section class="s">
+  <div class="k">1 · Couverture</div>
+  <h2>La couverture mesure les entrées, jamais l'assertion</h2>
+  <div class="grille g2">
+    <div class="carte">
+      <h3>Définition</h3>
+      <div class="f petit">couv(T) = |{ lignes exécutées par T }| / |{ lignes exécutables }|</div>
+      <p style="margin-top:10px">Variantes plus fines : branches (chaque <span class="m">if</span> vrai et faux), conditions, MC/DC
+        (chaque condition influe seule sur la décision, exigé en avionique par la DO-178C).</p>
+    </div>
+    <div class="carte">
+      <h3>Ce qu'est un test</h3>
+      <div class="f petit">test = (x, φ)     on exécute P(x), puis on évalue φ(x, P(x))</div>
+      <p style="margin-top:10px">La couverture ne regarde que <b>x</b>, c'est-à-dire le chemin suivi. Elle ignore <b>φ</b>. Un test sans
+        <span class="m">assert</span> couvre autant qu'un test qui vérifie la formule.</p>
+    </div>
+  </div>
+  <div class="carte acc">
+    <p>L'outil de la séance, <span class="m">seance-2/outils/couverture.py</span>, fait 90 lignes et n'utilise que <span class="m">sys.settrace</span>.
+      Il note chaque ligne exécutée, et rien d'autre. Rien dans sa mesure ne parle de vérification.</p>
+  </div>
+  <div class="pied"><span>Séance 2 · Tester à partir d'une spécification</span><span>3</span></div>
+</section>
+
+<section class="s">
+  <div class="k">1 · Couverture · mesuré sur akandray-formel</div>
+  <h2>100 % de couverture, 9 mutants tués sur 40</h2>
+  <p>Quatre suites exécutent <b>les mêmes 36 lignes</b> de <span class="m">decider</span> (<span class="m">decision_sync.py</span>).
+    Seules les assertions changent.</p>
+  <div class="carte acc" style="padding:9px 16px"><p style="font-size:15.5px"><b>Mutant</b> : une copie du code avec une petite erreur volontaire
+    (<span class="m">&lt;</span> → <span class="m">&lt;=</span>, une constante changée). Il est <b>tué</b> si au moins un test échoue sur lui.
+    Plus une suite tue de mutants, plus elle vérifie vraiment. La méthode est détaillée en partie 3.</p></div>
+  <table>
+    <tr><th>Niveau</th><th>Assertion</th><th class="n">Couverture</th><th class="n">Mutants tués</th><th style="width:300px"></th></tr>
+    <tr><td>0</td><td>aucune : on appelle <span class="m">decider</span> sur 7 cas</td><td class="n">100 %</td><td class="n">9 / 40</td><td><div class="barre al"><i style="width:22.5%"></i></div></td></tr>
+    <tr><td>1</td><td><span class="m">isinstance(d, Decision)</span></td><td class="n">100 %</td><td class="n">9 / 40</td><td><div class="barre al"><i style="width:22.5%"></i></div></td></tr>
+    <tr><td>2</td><td>décision exacte sur les 7 exemples</td><td class="n">100 %</td><td class="n">34 / 40</td><td><div class="barre"><i style="width:85%"></i></div></td></tr>
+    <tr><td>3</td><td>formule F16 dans les deux sens, entrées générées</td><td class="n">100 %</td><td class="n">35 / 40</td><td><div class="barre"><i style="width:87.5%"></i></div></td></tr>
+  </table>
+  <p class="note">Au niveau 3, les 5 survivants sont <b>équivalents</b> (définition diapo 11 ; <span class="m">frozen=False</span> ×4, <span class="m">Decision = None</span>) :
+    aucune formule ne les distingue, donc 100 % des mutants non équivalents sont tués.
+    Les 9 mutants tués au niveau 0 font planter l'import : c'est <b>le langage</b> qui les tue, pas le test (partie 2).</p>
+  <div class="bandeau">Une couverture de 100 % dit que chaque ligne a été exécutée. Elle ne dit pas qu'une seule a été vérifiée.</div>
+  <div class="pied"><span>Mesure : seance-2/outils/echelle.sh</span><span>4</span></div>
+</section>
+
+<section class="s">
+  <div class="k">1 · Couverture · ce qu'elle sait quand même dire</div>
+  <h2>Une ligne jamais exécutée, c'est une exigence jamais testée</h2>
+  <div class="grille g2">
+    <div class="carte">
+      <h3>Indicateur à sens unique</h3>
+      <p>0 % sur une ligne : on est <b>certain</b> qu'aucun test ne l'a vérifiée.<br>100 % sur une ligne : on ne sait rien.</p>
+      <p style="margin-top:10px">C'est un indicateur de ce qui manque. Le prendre pour une note donnée à la suite de tests est un contresens.</p>
+    </div>
+    <div class="carte al">
+      <h3>Trouvé dans Akandray</h3>
+      <p><span class="m">tontine.py:387–392</span>, les rappels « deux jours avant la date limite », n'est exécuté par
+        <b>aucun</b> des 108 tests de l'agent.</p>
+      <p style="margin-top:8px">C'est le point 15 de la grille du protocole (« quel fuseau, quelle heure limite ? »).</p>
+    </div>
+  </div>
+  <div class="carte acc">
+    <h3>La couverture qui compte : par formule</h3>
+    <div class="f petit" style="background:transparent;border:0;padding:0">couv_spec(T) = |{ Fi : un test de T évalue Fi }| / |{ Fi }|</div>
+    <p style="margin-top:8px">Pour chaque formule F1…F20 de <span class="m">docs/01-specification.md</span> : quel test l'évalue, dans quel sens,
+      sur quel domaine ? C'est la colonne « Vérifié par » de la spécification.</p>
+  </div>
+  <div class="pied"><span>Mesure : seance-2/outils/couverture.py, sites.py</span><span>5</span></div>
+</section>
+
+<!-- ================================================================ 2 · ERREURS DU LANGAGE -->
+<section class="s">
+  <div class="k">2 · Erreurs intrinsèques au langage</div>
+  <h2>Les assertions que le langage écrit à votre place</h2>
+  <table>
+    <tr><th>Opération</th><th>Précondition implicite</th><th>Python</th><th>Java</th><th>C</th></tr>
+    <tr><td><span class="m">a / b</span>, <span class="m">a % b</span></td><td>b ≠ 0</td><td>ZeroDivisionError</td><td>ArithmeticException</td><td>comportement indéfini</td></tr>
+    <tr><td><span class="m">x.attr</span></td><td>x ≠ None</td><td>AttributeError</td><td>NullPointerException</td><td>segfault, ou pire</td></tr>
+    <tr><td><span class="m">a + b</span> entiers</td><td>pas de débordement</td><td><b>aucune</b> (entiers non bornés)</td><td><b>silencieux</b> (modulo 2³²)</td><td>indéfini (signés)</td></tr>
+    <tr><td><span class="m">a / b</span> entiers → flottant</td><td>exact si &lt; 2⁵³ ; &lt; 2¹⁰²⁴</td><td><b>silencieux</b>, puis OverflowError</td><td>—</td><td>—</td></tr>
+    <tr><td><span class="m">x[i]</span></td><td>0 ≤ i &lt; len(x)</td><td>IndexError, mais <span class="m">x[-1]</span> <b>passe</b></td><td>IndexOutOfBounds</td><td>indéfini</td></tr>
+    <tr><td><span class="m">d[k]</span></td><td>k ∈ d</td><td>KeyError</td><td>renvoie null</td><td>—</td></tr>
+    <tr><td><span class="m">while True</span>, récursion</td><td>termine ; profondeur bornée</td><td>boucle sans fin ; RecursionError</td><td>idem ; StackOverflowError</td><td>idem</td></tr>
+  </table>
+  <p>Chaque ligne est une formule que personne n'a écrite. Les cases <b>silencieuses</b> sont les plus dangereuses : le programme continue
+    avec une valeur fausse.</p>
+  <div class="pied"><span>Séance 2 · Tester à partir d'une spécification</span><span>6</span></div>
+</section>
+
+<section class="s">
+  <div class="k">2 · Erreurs du langage · la propriété qui les couvre toutes</div>
+  <h2>Une fonction est totale sur son domaine</h2>
+  <div class="f">∀x ∈ Dom(f).  f(x) termine  ∧  ( f(x) ∈ Img(f)  ∨  f(x) lève E ∈ Déclarées(f) )</div>
+  <div class="grille g3" style="gap:12px">
+    <div class="carte" style="padding:10px 14px"><h3 style="text-transform:none">Dom(f) · domaine</h3><p style="font-size:15px">Les entrées pour lesquelles f <b>doit</b> marcher.
+      Pour <span class="m">normaliser_contact</span> : tous les textes.</p></div>
+    <div class="carte" style="padding:10px 14px"><h3 style="text-transform:none">Img(f) · image</h3><p style="font-size:15px">Les valeurs que f a le droit de rendre.
+      Ici : un e-mail en minuscules, ou un numéro <span class="m">+2613XXXXXXXX</span>.</p></div>
+    <div class="carte" style="padding:10px 14px"><h3 style="text-transform:none">Déclarées(f) · exceptions</h3><p style="font-size:15px">Les exceptions que f a le droit de lever.
+      Ici : <span class="m">Refus</span>, et aucune autre.</p></div>
+  </div>
+  <div class="grille g2">
+    <div>
+      <p><b>Dom(f)</b>, <b>Img(f)</b> et <b>Déclarées(f)</b> font partie de la spécification. On les écrit <b>avant</b> de tester.
+        Toute autre exception est une violation, même si « en production, ça ne plante pas ».</p>
+      <p style="margin-top:12px">Hypothesis génère les x de Dom(f). Le langage fournit l'oracle : l'exception elle-même.
+        C'est pour cela que ce test est le moins cher à écrire.</p>
+    </div>
+<pre><span class="c"># Dom : texte quelconque. Img : contact normalisé.
+# Déclarées : Refus.</span>
+<span class="kw">@given</span>(st.text(max_size=<span class="s2">300</span>))
+<span class="kw">def</span> test_normaliser_contact_total(s):
+    <span class="kw">try</span>:
+        c = normaliser_contact(s)
+    <span class="kw">except</span> Refus:
+        <span class="kw">return</span>
+    <span class="c"># et une propriété de la valeur :</span>
+    <span class="kw">assert</span> c == normaliser_contact(c)</pre>
+  </div>
+  <div class="bandeau">Une exception non déclarée est un contre-exemple, même sans aucun <span class="m">assert</span> dans le test.</div>
+  <div class="pied"><span>seance-2/corrige/test_erreurs_implicites.py</span><span>7</span></div>
+</section>
+
+<section class="s">
+  <div class="k">2 · Erreurs du langage · mesuré sur akandray-formel</div>
+  <h2>120 assertions implicites dans le code métier, couvertes à 100 %</h2>
+  <div class="grille g2">
+    <div>
+      <div class="carte acc" style="padding:10px 14px"><p style="font-size:15.5px"><b>Site</b> : un endroit précis du code (fichier:ligne)
+        où une opération porte une précondition implicite. Par exemple, <span class="m">tirage.py:32</span> contient
+        <span class="m">(instant − genese) / periode</span>, qui exige periode ≠ 0. Une opération correspond à un site.</p></div>
+      <p style="margin-top:10px;font-size:16.5px"><span class="m">seance-2/outils/sites.py</span> relève chaque site dans l'arbre syntaxique de
+        <span class="m">src/akandray/core</span>, puis mesure lesquels les tests exécutent.</p>
+      <table style="margin-top:10px">
+        <tr><th>Nature</th><th class="n">Sites</th></tr>
+        <tr><td>Indexation <span class="m">x[i]</span>, <span class="m">d[k]</span></td><td class="n">79</td></tr>
+        <tr><td>Conversions (int, date, UUID, décodage…)</td><td class="n">28</td></tr>
+        <tr><td>Attribut d'une valeur « | None »</td><td class="n">4</td></tr>
+        <tr><td>Appel récursif</td><td class="n">4</td></tr>
+        <tr><td>Division <span class="m">//</span> ou <span class="m">%</span></td><td class="n">3</td></tr>
+        <tr><td>Division <span class="m">/</span> (passe par un flottant)</td><td class="n">1</td></tr>
+        <tr><td>Boucle <span class="m">while True</span></td><td class="n">1</td></tr>
+      </table>
+    </div>
+    <div class="grille" style="align-content:start">
+      <div class="carte"><h3>Tests existants (108)</h3><div class="gros">111 / 120 · 92,5 %</div><p class="note">9 sites jamais exécutés, dont <span class="m">tontine.py:391</span> : toute la branche des rappels.</p></div>
+      <div class="carte acc"><h3>+ propriétés de la séance</h3><div class="gros">120 / 120 · 100 %</div><p class="note">chaque site manquant a reçu une propriété
+        tirée de son exigence : rappels, remboursements, chaîne, canonique.</p></div>
+      <div class="carte al"><p style="font-size:16px"><b>Exécuté</b> ne veut pas dire <b>vérifié</b> : la ligne
+        <span class="m">x / p</span> exécutée avec p = 3 ne dit rien de p = 0. Seule la propriété sur Dom(f) le dit.</p></div>
+    </div>
+  </div>
+  <div class="pied"><span>Mesure : seance-2/outils/sites.py -- tests/unit tests/libres seance-2/corrige</span><span>8</span></div>
+</section>
+
+<section class="s">
+  <div class="k">2 · Erreurs du langage · ce que les propriétés ont trouvé</div>
+  <h2>Un vrai défaut, un piège silencieux, deux décisions à prendre</h2>
+  <div class="grille g2">
+    <div class="carte al"><span class="tag al">défaut · dans le domaine</span>
+      <p style="margin-top:6px;font-size:15px"><b>Boucle sans fin.</b> <span class="m">_nom</span> cherche un nom libre parmi 30 × 90 = <b>2 700</b>.
+        <span class="m">GET /flux</span> pseudonymise <b>toutes</b> les tontines : au 2 701<sup>e</sup> membre, le flux tombe pour tout le monde.</p>
+<pre style="font-size:11.5px;padding:8px 12px;margin-top:6px"><span class="c"># pseudonymes.py:89 (b90f368)</span>
+<span class="kw">while True</span>:
+    x = self._prf(f"{etiquette}|{essai}")
+    nom = NOMS[x % len(NOMS)]                 <span class="c"># 30 noms</span>
+    nom += f" {(x // 1000) % 90 + 10}"        <span class="c"># × 90</span>
+    <span class="kw">if</span> nom <span class="kw">not in</span> self._pris: <span class="kw">return</span> nom  <span class="c"># (simplifié)</span>
+    essai += 1                                <span class="c"># tout est pris : sans fin</span></pre></div>
+    <div class="carte al"><span class="tag al">piège silencieux</span>
+      <p style="margin-top:6px;font-size:15px"><b><span class="m">limite(0)</span></b> rend l'échéance du <b>dernier</b> tour :
+        <span class="m">x[-1]</span> est valide en Python. Aucune exception, une valeur fausse.</p>
+<pre style="font-size:11.5px;padding:8px 12px;margin-top:6px"><span class="c"># tontine.py:110 (b90f368)</span>
+<span class="kw">def</span> limite(self, tour: int) -> int:
+    <span class="kw">return</span> calendrier.instant_limite(
+        self.echeances()[tour - 1])     <span class="c"># tour = 0 → [-1]</span>
+<span class="c"># tour = 0 : échéance du tour N, sans erreur</span>
+<span class="c"># tour = 6, N = 5 : IndexError, non déclarée</span></pre></div>
+    <div class="carte"><span class="tag">hors domaine · à décider</span>
+      <p style="margin-top:6px;font-size:15px"><b><span class="m">ronde_balise</span></b> calcule <span class="m">floor((t − g) / p)</span> en flottant : faux au-delà
+        de 2⁵³ s. Les instants d'Akandray s'arrêtent en 2100, donc pas de bug aujourd'hui. Mais <span class="m">//</span> rendrait la fonction juste pour tous les entiers.</p></div>
+    <div class="carte"><span class="tag">hors domaine · à décider</span>
+      <p style="margin-top:6px;font-size:15px"><b><span class="m">canonique</span></b> lève RecursionError, non déclarée, sur une liste imbriquée 5 000 fois. Il faut soit borner la profondeur
+        dans Dom, soit déclarer l'erreur. C'est un choix de spécification, que le test seul ne peut pas trancher.</p></div>
+  </div>
+  <p class="note">Chaque défaut a d'abord été gardé en <span class="m">xfail(strict=True)</span>, puis corrigé (bilan, diapo 20).</p>
+  <div class="pied"><span>seance-2/corrige/test_erreurs_implicites.py</span><span>9</span></div>
+</section>
+
+<section class="s">
+  <div class="k">2 · Erreurs du langage · au-delà du test</div>
+  <h2>L'absence d'erreurs d'exécution se prouve aussi</h2>
+  <div class="grille g3">
+    <div class="carte"><h3>Types</h3><p>Un vérificateur de types (mypy, ou le compilateur en Kotlin, Rust, TypeScript strict) refuse
+      <span class="m">x.attr</span> quand x est annoté <span class="m">| None</span>. Le « NullPointer » est éliminé <b>avant</b> l'exécution.</p></div>
+    <div class="carte acc"><h3>Dafny · séance 3</h3><p>Chaque division, chaque indice et chaque appel récursif devient une <b>obligation de preuve</b>.
+      Le module de calcul d'Akandray (frais, cagnotte, tirage) est prouvé sans erreur d'exécution, pour toutes les entrées.</p></div>
+    <div class="carte"><h3>Interprétation abstraite</h3><p>Astrée a prouvé l'absence d'erreurs d'exécution dans le logiciel de commandes de vol
+      de l'Airbus A380 : divisions, débordements, indices.</p></div>
+  </div>
+  <p>La grille du cours s'applique : on prouve le module de calcul, là où un échec coûte de l'argent. On teste par propriétés le reste
+    du code écrit par l'agent. Les deux partent de la même formule de totalité.</p>
+  <div class="pied"><span>Séance 2 · Tester à partir d'une spécification</span><span>10</span></div>
+</section>
+
+<!-- ================================================================ 3 · MUTATION -->
+<section class="s">
+  <div class="k">3 · Test de mutation</div>
+  <h2>Pour mesurer les tests, on casse le code exprès</h2>
+  <div class="flux">
+    <div class="carte"><h3>Muter</h3><p>Petite modification syntaxique : <span class="m">&lt;</span> → <span class="m">&lt;=</span>, <span class="m">3*JOUR</span> → <span class="m">3/JOUR</span>,
+      <span class="m">True</span> → <span class="m">False</span>, constante → None.</p></div>
+    <div class="fl">→</div>
+    <div class="carte"><h3>Exécuter</h3><p>Toute la suite, sur chaque mutant. Un test échoue : le mutant est <b>tué</b>. Aucun : il <b>survit</b>.</p></div>
+    <div class="fl">→</div>
+    <div class="carte"><h3>Trier</h3><p>Chaque survivant est soit un <b>trou</b> dans les tests, soit un mutant <b>équivalent</b> au programme d'origine.</p></div>
+  </div>
+  <div class="f">score = tués / (mutants − équivalents)</div>
+  <div class="carte acc" style="padding:10px 16px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center">
+    <p style="font-size:15.5px"><b>Mutant équivalent</b> : le code change, mais aucune entrée ne donne un résultat différent.
+      Aucun test ne peut le tuer, et ce n'est pas la faute des tests : on le retire du score.
+      Décider si deux programmes sont équivalents est indécidable en général (Rice) : l'élagage des équivalents se fait à la main.</p>
+<pre style="font-size:12.5px;padding:6px 12px;margin:0"><span class="c"># i entier : toujours la même valeur</span>
+<span class="kw">if</span> i >= 0:  <span class="c"># origine</span>
+<span class="kw">if</span> i > -1:  <span class="c"># mutant équivalent</span></pre>
+  </div>
+  <div class="grille g2">
+    <p style="font-size:16px"><b>Pourquoi ça marche.</b> D'après l'hypothèse du programmeur compétent, les vrais bugs sont proches du bon programme.
+      D'après l'effet de couplage, un test qui tue les petites erreurs tue aussi la plupart des grosses (DeMillo, Lipton, Sayward, 1978).</p>
+    <p style="font-size:16px"><b>Pourquoi c'est indispensable ici.</b> Quand le même agent écrit le code et ses tests, les tests vérifient le code
+      contre sa propre lecture du besoin.</p>
+  </div>
+  <div class="carte al" style="padding:10px 16px"><p style="font-size:16px">La mutation peut être un <b>outil</b> de l'agent, au sens de PAL
+    (Gao et al., 2023 : le modèle délègue le calcul à un exécuteur déterministe).
+    <b class="humain">Elle reste un juge extérieur à l'agent tant qu'il ne contrôle ni l'outil, ni l'oracle, ni l'élagage des équivalents.</b></p></div>
+  <div class="pied"><span>Outils : mutmut (Python), PIT (Java), Stryker (JS, C#), cargo-mutants (Rust)</span><span>11</span></div>
+</section>
+
+<section class="s">
+  <div class="k">3 · Mutation · mesuré sur akandray-formel</div>
+  <h2>Tests libres de l'agent contre tests dérivés des formules</h2>
+  <p>Même code (<span class="m">vola.py</span> et <span class="m">decision_sync.py</span>, 153 mutants), deux suites :</p>
+  <table>
+    <tr><th>Suite</th><th class="n">Couverture</th><th class="n">Mutants tués</th><th class="n">Score</th><th style="width:260px"></th></tr>
+    <tr><td>Tests « libres », écrits par l'agent sans formule</td><td class="n">77,9 %</td><td class="n">67 / 153</td><td class="n">43,8 %</td><td><div class="barre al"><i style="width:43.8%"></i></div></td></tr>
+    <tr><td>Tests dérivés de F7, F16, F18</td><td class="n">97,1 %</td><td class="n">109 / 153</td><td class="n">71,2 %</td><td><div class="barre"><i style="width:71.2%"></i></div></td></tr>
+  </table>
+  <p class="note">Mesure refaite après correction de mutmut (diapo 13) ; rapport d'origine : 41 % et 61 %. « Suspects » et délais comptent comme tués.</p>
+  <div class="f" style="font-size:14px;padding:8px 16px;line-height:1.5"><b>F16</b> ∀d. rejet_définitif(d) <b class="humain">↔</b> créditée_ailleurs(r) ∨ (SUCCEEDED(r) ∧ payeur(r) ≠ déclarant(d)) ∨ (¬SUCCEEDED(r) ∧ âge(d) ≥ 30 j)
+<span style="color:var(--doux)">d : une déclaration · r : sa référence Orange Money · la spécification d'origine n'écrivait que </span><b class="humain">→</b></div>
+  <div class="grille g2">
+    <div class="carte"><h3>Lire un survivant</h3>
+      <p style="font-size:15px">Le mutant <span class="m">Rejeter("deja_creditee", provisoire=<b>True</b>)</span> rend provisoire un rejet qui doit être définitif.</p>
+      <p style="font-size:15px;margin-top:6px"><b class="humain">→</b> testé : « pas de rejet définitif <b>hors</b> des cas prévus ». Un rejet provisoire ne le viole jamais : le mutant passe.</p>
+      <p style="font-size:15px;margin-top:6px"><b class="humain">←</b> manquant : « <b>dans</b> les cas prévus, le rejet est définitif ». Sans lui, la déclaration est relue sans fin :
+        la faille de vivacité que TLC trouvera en séance&nbsp;8.</p></div>
+    <div class="carte acc" style="padding:12px 18px"><h3>La leçon</h3>
+      <p style="font-size:15px">On testait une implication ; la formule est une <b>équivalence</b>. Tests des formules :</p>
+      <table class="serre" style="margin-top:4px;font-size:14px">
+        <tr><th></th><th class="n">les 2 fichiers</th><th class="n">decision_sync</th></tr>
+        <tr><td>sans les 3 tests ajoutés</td><td class="n">100 / 153</td><td class="n">25 / 40</td></tr>
+        <tr><td>+ 2 tests des délais (implication seule)</td><td class="n">105 / 153</td><td class="n">31 / 40</td></tr>
+        <tr><td>+ test du <b>↔</b></td><td class="n">109 / 153</td><td class="n">33 / 40</td></tr>
+      </table>
+      <p class="note" style="margin-top:2px;font-size:12.5px">vola.py : ±2 selon la passe (Hypothesis). Même défaut qu'en séance 10.</p></div>
+  </div>
+  <div class="pied"><span>Mesure : seance-2/outils/mutation_libres_formules.sh · rapport : docs/04-rapport.md</span><span>12</span></div>
+</section>
+
+<section class="s">
+  <div class="k">3 · Mutation · l'outil de mesure est lui aussi un composant non fiable</div>
+  <h2>Deux pièges rencontrés en préparant cette séance</h2>
+  <div class="grille g2">
+    <div class="carte al"><span class="tag al">l'outil</span>
+      <p style="margin-top:8px">mutmut 2 ne compte un mutant comme tué que si pytest rend <b>exactement</b> le code 1 :</p>
+      <pre style="margin-top:8px">return returncode != 1     <span class="c"># mutmut/__init__.py</span></pre>
+      <p style="margin-top:8px">Un mutant qui fait planter l'import (<span class="m">JOUR = None</span>) rend le code 2 et compte comme <b>survivant</b>.
+        Au niveau 0 de l'échelle, cela donnait 1 mutant tué au lieu de 9. Correctif : <span class="m">pytest_pour_mutmut.sh</span>.</p></div>
+    <div class="carte al"><span class="tag al">l'oracle</span>
+      <p style="margin-top:8px">Une première version du niveau 3 générait les âges limites à partir de
+        <span class="m">DELAI_ABANDON</span>, <b>importé du code testé</b>.</p>
+      <p style="margin-top:8px">Le mutant <span class="m">DELAI_ABANDON = 31 * JOUR</span> déplaçait alors aussi les limites de l'oracle, et survivait.
+        Les valeurs de la <b>spécification</b> (3 j, 30 j) s'écrivent en dur dans l'oracle.</p></div>
+  </div>
+  <div class="bandeau">Un oracle ne doit rien importer du code qu'il juge. Un outil de mesure se vérifie : on applique un survivant à la main, au moins une fois.</div>
+  <div class="pied"><span>seance-2/outils/pytest_pour_mutmut.sh · seance-2/demo/test_echelle_assertions.py</span><span>13</span></div>
+</section>
+
+<!-- ================================================================ 4 · FONCTIONNELS -->
+<section class="s">
+  <div class="k">4 · Tests fonctionnels en langage naturel</div>
+  <h2>Des spécifications que le client peut lire, et que la machine exécute</h2>
+  <div class="grille g2">
+<pre><span class="c"># language: fr</span>
+<span class="kw">Scénario:</span> Déclarer la référence d'un autre ne rapporte rien
+  <span class="kw">Soit</span> une tontine démarrée de 5 membres au minimum de 10000 Ar
+  <span class="kw">Et</span> le membre 2 a payé 10000 Ar par Orange Money
+     sous la référence MP2612150001
+  <span class="kw">Quand</span> le membre 3 déclare la référence MP2612150001
+  <span class="kw">Et</span> Vola confirme la référence MP2612150001
+  <span class="kw">Alors</span> le membre 3 n'est pas crédité
+  <span class="kw">Et</span> la déclaration du membre 3 est rejetée
+     définitivement pour « payeur_different »</pre>
+    <div>
+      <p><b>Gherkin</b> (BDD, Dan North, 2006) : <i>Soit</i> le contexte, <i>Quand</i> l'action, <i>Alors</i> le résultat attendu.
+        Mots-clés traduits dans plus de 70 langues, dont le français.</p>
+      <table style="margin-top:12px;font-size:15px">
+        <tr><th>Outil</th><th>Forme</th></tr>
+        <tr><td>Cucumber, behave, pytest-bdd, Reqnroll</td><td>Gherkin + définitions d'étapes</td></tr>
+        <tr><td>Robot Framework</td><td>tableaux de mots-clés</td></tr>
+        <tr><td>Gauge, Concordion, FitNesse</td><td>Markdown, HTML, tables d'exemples</td></tr>
+      </table>
+      <p class="note" style="margin-top:10px">C'est le bug B2 de la version Django, en mots de client. Ce scénario passe sur la version formelle.</p>
+    </div>
+  </div>
+  <div class="pied"><span>seance-2/corrige/akandray.feature</span><span>14</span></div>
+</section>
+
+<section class="s">
+  <div class="k">4 · Tests fonctionnels · où est le sens ?</div>
+  <h2>Le client lit le scénario. Vous relisez les définitions d'étapes.</h2>
+  <div class="grille g2">
+<pre><span class="kw">@etape</span>(<span class="s2">r"le membre (\d+) n'est pas crédité"</span>)
+<span class="kw">def</span> _(ctx, k):
+    w = ctx[<span class="s2">"w"</span>]
+    <span class="c"># Formule choisie : AUCUN crédit au nom de ce membre,</span>
+    <span class="c"># plus forte que « pas pour cette déclaration ».</span>
+    <span class="kw">assert</span> all(c.membre != w.membre(int(k))
+               <span class="kw">for</span> c <span class="kw">in</span> w.etat().credits)</pre>
+    <div>
+      <p>Une phrase n'a que le sens que lui donne sa fonction. Pour « n'est pas crédité », deux formules sont possibles :</p>
+      <div class="f petit" style="margin-top:8px">∀c ∈ Crédits. membre(c) ≠ m₃
+¬∃c ∈ Crédits. décl(c) = d₃</div>
+      <p style="margin-top:8px">Une définition d'étape vide, que l'agent écrit volontiers pour faire passer un test, fait passer
+        <b>n'importe quel</b> scénario.</p>
+    </div>
+  </div>
+  <div class="carte acc"><p><b>Contrôle minimal.</b> Un scénario faux doit échouer : on change un chiffre (frais 2 500 → 2 501),
+    on remplace le payeur par le déclarant, et l'on vérifie que le test échoue. C'est une mutation, appliquée aux scénarios.</p></div>
+  <div class="pied"><span>seance-2/corrige/test_fonctionnel.py · seance-2/outils/gherkin.py</span><span>15</span></div>
+</section>
+
+<section class="s">
+  <div class="k">4 · Tests fonctionnels · du scénario à la formule</div>
+  <h2>Un scénario est une instance. La formule, c'est le ∀.</h2>
+  <table>
+    <tr><th>Forme</th><th>En logique</th><th>Ce que l'on sait ensuite</th></tr>
+    <tr><td><b>Scénario</b></td><td>une formule close, sans quantificateur : F3(5, 50 000)</td><td>le cas imaginé avec le client marche</td></tr>
+    <tr><td><b>Plan du scénario + Exemples</b></td><td>une conjonction finie : F3(5, 50 000) ∧ F3(7, 70 001) ∧ F3(10, 99 999)</td><td>les cas de la table marchent</td></tr>
+    <tr><td><b>Propriété Hypothesis</b></td><td>∀n ∈ 5..10, brut ∈ ℕ. F3(n, brut), échantillonné et réduit</td><td>des centaines de cas ; un contre-exemple minimal sinon</td></tr>
+    <tr><td><b>Preuve Dafny</b> (séance 3)</td><td>∀n, brut. F3(n, brut), démontré</td><td>aucun cas ne la viole, sous les hypothèses</td></tr>
+  </table>
+  <div class="carte al">
+    <span class="tag al">B3 · le scénario qui échouait</span>
+    <p style="margin-top:8px"><i>« Le dernier invité est admis 20 minutes avant la date limite du tour 1. Alors l'admission est refusée, et la tontine laisse au moins 14 jours pour cotiser. »</i>
+      Écrit avec le client, ce scénario fait apparaître la formule que personne n'avait écrite, celle de la leçon inaugurale :</p>
+    <div class="f petit" style="margin-top:8px">∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ          Δ = 14 jours</div>
+    <p class="humain" style="margin-top:8px;font-size:16px">Δ = 14 jours est un choix fait manuellement. C'est le genre de choix qui dépend de l'humain :
+      aucun outil, aucune preuve et aucun agent ne peut le fixer. Le client doit le valider.</p>
+  </div>
+  <div class="pied"><span>seance-2/corrige/akandray.feature</span><span>16</span></div>
+</section>
+
+<!-- ================================================================ 5 · CONCLUSION -->
+<section class="s">
+  <div class="k">5 · Conclusion · des phrases aux formules, des formules aux outils</div>
+  <h2>Le langage naturel se traduit en logique du premier ordre</h2>
+  <div class="flux">
+    <div class="carte"><h3>Client</h3><p>« Personne ne peut encaisser le paiement d'un autre. »</p></div>
+    <div class="fl">→</div>
+    <div class="carte"><h3>Scénario</h3><p>Le membre 3 déclare la référence du membre 2…</p><p class="note">instance, lisible</p></div>
+    <div class="fl">→</div>
+    <div class="carte acc"><h3>Formule</h3><p class="m" style="font-size:15px">∀m,r,t. crédit(m,r,t) → ∃t'&lt;t. payé(m,r,t')</p><p class="note">F7, sans ambiguïté</p></div>
+    <div class="fl">→</div>
+    <div class="carte"><h3>Outils</h3><p>Hypothesis, mutation, TLC (séance 8), ProVerif (séance 11)</p></div>
+  </div>
+  <div class="grille g2">
+    <div class="carte"><h3>∀ se teste, ∃ demande un témoin</h3>
+      <p>∀x. φ(x) : on génère des x et l'on évalue φ. Pour ∃t' ≥ t. crédit ∨ rejet (F6, vivacité), aucun test fini ne conclut.
+        On <b>skolémise</b> : t' = f(t) = t + 30 j, puis on teste la formule ∀ obtenue (F6b, bornée).</p></div>
+    <div class="carte"><h3>L'oracle peut avoir tort</h3>
+      <p><span class="m">test_aucun_secret_dans_la_sortie</span> échouait. Le contre-exemple réduit est un nom de tontine secret,
+        <b>« mavo »</b>, qui est aussi une couleur de pseudonyme. Lu comme un modèle de la négation, il montre que c'est l'<b>oracle</b> qui est trop fort, et non le code qui fuit.</p></div>
+  </div>
+  <div class="pied"><span>Séance 2 · Tester à partir d'une spécification</span><span>17</span></div>
+</section>
+
+<section class="s">
+  <div class="k">5 · Conclusion · une grille de lecture</div>
+  <h2>Chaque technique répond à une question, et une seule</h2>
+  <table>
+    <tr><th>Technique</th><th>Question à laquelle elle répond</th><th>Ce qu'elle ne dit pas</th></tr>
+    <tr><td>Couverture</td><td>Quelles lignes ont été exécutées ?</td><td>si une seule a été vérifiée</td></tr>
+    <tr><td>Propriété de totalité</td><td>Une erreur du langage est-elle possible sur Dom(f) ?</td><td>si la valeur rendue est la bonne</td></tr>
+    <tr><td>Propriété dérivée d'une formule</td><td>La formule tient-elle sur les cas générés ?</td><td>les cas non générés ; les formules non écrites</td></tr>
+    <tr><td>Mutation</td><td>Les tests distinguent-ils le code d'un code voisin faux ?</td><td>les erreurs loin du code (exigence manquante)</td></tr>
+    <tr><td>Scénario Gherkin</td><td>Le cas convenu avec le client marche-t-il ?</td><td>les autres cas ; le sens des étapes, à relire</td></tr>
+    <tr><td>Preuve (séance 3)</td><td>La formule tient-elle pour toutes les entrées ?</td><td>si la formule dit ce que veut le client</td></tr>
+  </table>
+  <div class="bandeau">B3 échappe à toutes ces techniques tant que sa formule n'est pas écrite. Ce qui protège, c'est la spécification.
+    Les techniques de test servent ensuite à vérifier qu'on la respecte.</div>
+  <div class="pied"><span>Séance 2 · Tester à partir d'une spécification</span><span>18</span></div>
+</section>
+
+<section class="s">
+  <div class="k">À retenir</div>
+  <h2>Écrire la formule d'abord. Mesurer les tests ensuite.</h2>
+  <div class="grille g2" style="margin-top:6px">
+    <ul>
+      <li>Une couverture de <b>100 %</b> ne veut rien dire sans les assertions : 9 mutants tués sur 40 dans notre échelle.</li>
+      <li>Le langage ajoute ses propres assertions. La propriété de <b>totalité sur Dom(f)</b> les vérifie toutes, et Dom fait partie de la spécification.</li>
+      <li>La <b>mutation</b> mesure les tests de l'extérieur, ce qui est indispensable quand l'agent écrit le code <b>et</b> les tests.</li>
+    </ul>
+    <ul>
+      <li>Un <b>scénario</b> est une instance d'une formule. Écrit avec le client, il fait apparaître les formules manquantes.</li>
+      <li>Le sens d'un scénario est dans ses <b>définitions d'étapes</b> : c'est là qu'il faut relire.</li>
+      <li>L'agent, l'outil de mesure et l'oracle peuvent se tromper. Dans chaque cas, on vérifie : un survivant à la main, un scénario faux qui doit échouer.</li>
+    </ul>
+  </div>
+  <div class="carte acc" style="margin-top:auto">
+    <h3>TP · 1 h 15</h3>
+    <p>(1) Couverture et échelle d'assertions. (2) Totalité sur Dom(f) : trouver les deux défauts. (3) Les formules de la séance 1 en propriétés,
+      puis libres contre formules par mutation. (4) Scénarios Gherkin, et la formule ∀ derrière chacun. Énoncé : <span class="m">seance-2/tp/ENONCE.md</span>.</p>
+  </div>
+  <div class="pied"><span>Séance 2 · Tester à partir d'une spécification</span><span>19</span></div>
+</section>
+
+<!-- ================================================================ BILAN -->
+<section class="s">
+  <div class="k">Bilan · les tests de la séance et ce qu'ils ont trouvé</div>
+  <h2>Sept tests, cinq défauts corrigés dans le code, un oracle corrigé</h2>
+  <table class="serre" style="font-size:13.5px">
+    <tr><th>Test</th><th>Technique</th><th>Ce qu'il a trouvé</th><th>Correction</th><th>État</th></tr>
+    <tr><td class="m">test_flux_anonyme_termine_au_dela_de_2700_membres</td><td>totalité : terminaison</td>
+      <td>au 2 701<sup>e</sup> membre, <span class="m">GET /flux</span> boucle sans fin pour tout le monde</td>
+      <td>sondage <b>borné</b> sur un nombre assez large (<span class="m">pseudonymes.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
+    <tr><td class="m">test_limite_hors_domaine_echoue</td><td>totalité : indice</td>
+      <td><span class="m">limite(0)</span> rend l'échéance du dernier tour, sans erreur</td>
+      <td>précondition 1 ≤ tour ≤ N, sinon IndexError (<span class="m">tontine.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
+    <tr><td class="m">test_ronde_balise_sur_tous_les_entiers</td><td>totalité : division</td>
+      <td>flottant faux au-delà de 2⁵³ s ; période 0 : ZeroDivisionError</td>
+      <td><span class="m">//</span> au lieu de <span class="m">/</span>, précondition période &gt; 0 (<span class="m">tirage.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
+    <tr><td class="m">test_canonique_imbrication_profonde</td><td>totalité : récursion</td>
+      <td>RecursionError, exception non déclarée</td>
+      <td>profondeur ≤ 64, au-delà TypeError déclarée (<span class="m">canon.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
+    <tr><td class="m">test_rappels_deux_jours_avant</td><td>couverture des sites</td>
+      <td>rappels « deux jours avant » exécutés par aucun test</td>
+      <td>propriété ajoutée ; le code était juste</td><td><span class="tag ok">testé</span></td></tr>
+    <tr><td class="m">test_aucun_secret_dans_la_sortie</td><td>lecture du contre-exemple</td>
+      <td>oracle trop fort : le secret « mavo » est aussi une couleur</td>
+      <td>secrets marqués « § » dans le test ; le code était juste</td><td><span class="tag ok">corrigé</span></td></tr>
+    <tr><td class="m">Scénarios B3</td><td>Gherkin</td>
+      <td>dernier ami admis le soir de l'échéance : cagnotte de 0 Ar</td>
+      <td>admissions closes et expiration à échéance(1) − Δ, <span class="humain">Δ = 14 j choisi à la main</span> (<span class="m">tontine.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
+  </table>
+  <div class="carte humain-c" style="padding:10px 16px"><p style="font-size:15.5px"><b>Δ = 14 jours a été choisi manuellement.</b> C'est le genre de choix qui dépend de l'humain :
+    aucun outil ne peut le déduire, il appartient au client. Il est signalé comme tel dans <span class="m">tontine.py</span> et dans la spécification (F15b).</p></div>
+  <p class="note">Chaque correction a sa propriété, qui sert de test de non-régression. Suite complète : 144 tests réussis, 7 ignorés (squelette du TP).</p>
+  <div class="pied"><span>seance-2/corrige · corrections dans src/akandray/core</span><span>20</span></div>
+</section>
+
+<section class="s">
+  <div class="k">Bilan · les outils de mesure, eux aussi corrigés</div>
+  <h2>Quatre défauts n'étaient pas dans Akandray, mais dans la façon de le mesurer</h2>
+  <div class="grille g2">
+    <div class="carte al"><span class="tag al">mutmut 2</span>
+      <p style="margin-top:8px">Un mutant qui fait planter l'import (code 2) était compté <b>survivant</b>. <span class="m">scripts/mutation.sh</span>
+        sous-estimait donc les deux scores. Correction : <span class="m">scripts/pytest_pour_mutmut.sh</span> ramène tout échec au code 1.
+        Mesure refaite : 43,8 % contre 71,2 %.</p></div>
+    <div class="carte al"><span class="tag al">l'oracle</span>
+      <p style="margin-top:8px">Un oracle qui importe <span class="m">DELAI_ABANDON</span> du code testé laisse survivre les mutants de cette constante.
+        Les valeurs de la spécification (3 j, 30 j) sont maintenant écrites en dur.</p></div>
+    <div class="carte al"><span class="tag al">la couverture</span>
+      <p style="margin-top:8px">Après un test Hypothesis en échec, la phase « explain » remplaçait le traceur de couverture : tout ce qui suivait
+        n'était plus mesuré. <span class="m">couverture.py</span> le réinstalle avant chaque test.</p></div>
+    <div class="carte al"><span class="tag al">l'environnement</span>
+      <p style="margin-top:8px">Le venv, créé dans <span class="m">~/Desktop</span> puis déplacé, avait des lanceurs cassés (<span class="m">.venv/bin/mutmut</span>).
+        Les 19 lanceurs pointent maintenant vers le bon chemin.</p></div>
+  </div>
+  <div class="bandeau">L'agent, l'outil de mesure et l'oracle sont trois composants non fiables. Chaque défaut a été attrapé de la même façon :
+    en vérifiant un résultat à la main, au moins une fois. Sur le code corrigé : 121 assertions implicites, toutes exécutées, et plus aucune division flottante.</div>
+  <div class="pied"><span>seance-2/outils · seance-2/resultats</span><span>21</span></div>
+</section>
+
+<section class="s" style="gap:12px">
+  <div class="k">Bilan · akandray contre akandray-formel, avec les défauts de la séance 2</div>
+  <h2>Django : 11 défauts · formel d'origine : 7 · après la séance : 1</h2>
+  <p style="font-size:14px;color:var(--doux)"><b>Gravité</b> · 🔴 grave : argent perdu ou bloqué · 🟠 moyenne : transparence ou disponibilité atteinte, sans perte d'argent · 🟡 faible : gêne ou défaut latent, sans effet aujourd'hui · 🟢 sans conséquence : aucun effet, ou hors du domaine réel</p>
+  <table class="serre" style="font-size:13px">
+    <tr><th>#</th><th>Défaut</th><th>Gravité</th><th>akandray (Django)</th><th>formel, d'origine</th><th>formel, après la séance 2</th></tr>
+    <tr><td><b>B1</b></td><td>Référence mal recopiée : versement bloqué</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>B2</b></td><td>Référence d'un autre déclarée : argent perdu</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>B3</b></td><td>Démarrage le soir de l'échéance : 0 Ar gagné</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span> <span class="humain">Δ = 14 j, choix humain</span></td></tr>
+    <tr><td><b>K1</b></td><td>Cotisation confirmée après la fin, perdue</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>K2</b></td><td>Admission après la 1re échéance : tour 1 vide</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>K4·K5</b></td><td>Journal : cotisation comptée deux fois, ou annulée affichée</td><td>🟠</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>K6·K7</b></td><td>Même pseudonyme pour deux membres, ou deux tontines</td><td>🟡</td><td><span class="tag al">présent</span> <span class="note">88 tontines / 300</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>B4</b></td><td>Réponse à une invitation après l'échéance</td><td>🟢</td><td><span class="tag al">présent</span></td><td><span class="tag al">présent</span></td><td><span class="tag al">présent</span></td></tr>
+    <tr><td><b>N1</b></td><td>Flux public bloqué au 2 701<sup>e</sup> membre (boucle sans fin)</td><td>🟠</td><td><span class="tag ok">absent</span> <span class="note">pas d'unicité : K6</span></td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>N2</b></td><td>Échéance du tour 0 : une date fausse, sans erreur</td><td>🟡</td><td><span class="tag al">présent</span> <span class="note">un mois avant</span></td><td><span class="tag al">présent</span> <span class="note">dernier tour</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>N3</b></td><td>Ronde de balise : division flottante, période 0</td><td>🟢</td><td><span class="tag">non applicable</span></td><td><span class="tag al">présent</span> <span class="note">hors domaine</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>N4</b></td><td>Sérialisation : RecursionError non déclarée</td><td>🟢</td><td><span class="tag">non applicable</span></td><td><span class="tag al">présent</span> <span class="note">hors domaine</span></td><td><span class="tag ok">absent</span></td></tr>
+    <tr><td><b>N5</b></td><td>Rappels « deux jours avant » jamais exécutés par les tests</td><td>🟡</td><td><span class="tag ok">absent</span></td><td><span class="tag al">présent</span> <span class="note">code juste</span></td><td><span class="tag ok">absent</span></td></tr>
+  </table>
+  <p class="note" style="font-size:13.5px">B1–B4 et K1–K7 : bilan de la leçon inaugurale. N1–N5 : trouvés par les propriétés de totalité et la couverture des sites (séance 2).
+    Chaque case est rejouée sur le vrai code (<span class="m">comparaison/demo_*.py</span>, formel d'origine = <span class="m">b90f368</span>). B4 : ouvert, sans conséquence. N5 🟡 : le test sert à s'assurer des modifications futures.</p>
+  <div class="pied"><span>Séance suivante : prouver un programme (Dafny)</span><span>22</span></div>
+</section>
+
+</div>
+<script>
+  // Ajuste la pile de diapos à la largeur de la fenêtre ; flèches et espace pour passer d'une diapo à l'autre.
+  const pile = document.getElementById("pile");
+  function ajuster() {
+    const k = Math.min(1, (window.innerWidth - 32) / 1280);
+    pile.style.transform = `scale(${k})`;
+    pile.style.marginLeft = `${Math.max(16, (window.innerWidth - 1280 * k) / 2)}px`;
+    pile.style.marginTop = "16px";
+    document.body.style.height = `${pile.scrollHeight * k + 32}px`;
+  }
+  addEventListener("resize", ajuster); ajuster();
+  addEventListener("keydown", (e) => {
+    const s = [...document.querySelectorAll(".s")];
+    const y = window.scrollY + 40;
+    const i = s.findIndex((x) => x.getBoundingClientRect().top + window.scrollY > y);
+    const courant = i === -1 ? s.length - 1 : Math.max(0, i - 1);
+    let cible = null;
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) cible = s[Math.min(s.length - 1, courant + 1)];
+    if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) cible = s[Math.max(0, courant - 1)];
+    if (cible) { e.preventDefault(); window.scrollTo({ top: cible.getBoundingClientRect().top + window.scrollY - 16 }); }
+  });
+</script>
+</body>
+</html>

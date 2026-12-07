@@ -74,3 +74,18 @@ les 5 survivants sont équivalents**. Leçon : les tests dérivés de F16 n'en t
 qu'un sens (« FAILED n'est jamais définitif ») ; l'autre sens (« dans tel cas, le rejet
 EST définitif ») manquait. C'est le même défaut que l'implication au lieu de
 l'équivalence en séance 10.
+
+## Séance 2 : défauts trouvés par les tests de totalité, et corrigés
+
+Détail, tests et mesures : [seance-2/README.md](../seance-2/README.md) (diapos 20–21 de `seance-2/cours.html`).
+
+| Défaut | Trouvé par | Correction |
+|---|---|---|
+| `Pseudonymiseur._nom` : boucle sans fin au 2 701e membre, `GET /flux` indisponible pour tous | propriété de terminaison | sondage borné (`core/pseudonymes.py`) |
+| `EtatTontine.limite(0)` rend l'échéance du dernier tour (`x[-1]`) | totalité sur 1..N | précondition, `IndexError` (`core/tontine.py`) |
+| `ronde_balise` : division flottante, fausse au-delà de 2^53 s ; période 0 | totalité sur ℤ | `//`, précondition `periode > 0` (`core/tirage.py`) |
+| `canonique` : `RecursionError` non déclarée | totalité | profondeur ≤ 64, `TypeError` (`core/canon.py`) |
+| `test_aucun_secret_dans_la_sortie` : oracle trop fort (« mavo ») | lecture du contre-exemple | secrets marqués « § » |
+| `scripts/mutation.sh` : mutant qui casse l'import compté survivant (mutmut 2) | application d'un survivant à la main | `scripts/pytest_pour_mutmut.sh` |
+
+Mesure de mutation refaite avec ce correctif : tests libres 67/153 (43,8 %), tests des formules 109/153 (71,2 %).

@@ -1,0 +1,24 @@
+........................................................................ [ 51%]
+..............................................................x....      [100%]
+138 passed, 1 xfailed in 170.42s (0:02:50)
+(pytest a rendu le code 0)
+
+nature                              sites  exécutés
+appel récursif                          4         4
+attribut d'une valeur « | None »        4         4
+conversion UUID()                       2         2
+conversion date()                       2         2
+conversion datetime()                   1         1
+conversion decode()                     2         2
+conversion encode()                     4         4
+conversion from_bytes()                 3         3
+conversion fromisoformat()              2         2
+conversion fromtimestamp()              1         1
+conversion int()                        2         2
+conversion monthrange()                 1         1
+conversion normaliser_msisdn()          5         5
+conversion timestamp()                  2         2
+conversion to_bytes()                   1         1
+division // ou %                        6         6
+indexation x[i]                        79        79
+TOTAL                                 121       121   (100.0 %)

@@ -32,7 +32,11 @@ def mondes(draw):
         p = draw(st.sampled_from(personnes))
         d = {"membre": p, "beneficiaire": p, "montant": draw(st.integers(1, 10**6)), "tour": draw(st.integers(1, 10)),
              "net": draw(st.integers(0, 10**6)), "nb_membres": 5, "montant_min": 5000,
-             "nom": draw(st.text(max_size=10)), "reference": draw(st.text(max_size=10)), "tontine_id": tid}
+             # Secrets MARQUÉS (« § ») : un nom secret tiré au hasard pouvait coïncider avec un mot
+             # légitime de la sortie (« mavo », couleur de pseudonyme) et faire échouer l'oracle
+             # sans aucune fuite (trouvé en séance 2). Seul un secret marqué prouve une fuite.
+             "nom": "§" + draw(st.text(max_size=10)), "reference": "§" + draw(st.text(max_size=10)),
+             "tontine_id": tid}
         t += draw(st.integers(0, 3 * 86400))
         evs.append((tid, typ, d, t))
     return evs
@@ -65,8 +69,8 @@ def test_aucun_secret_dans_la_sortie(evs, cle):
     texte = json.dumps(flux_anonyme(evs, cle), ensure_ascii=False)
     for tid, _, d, _ in evs:
         assert tid not in texte and d["membre"] not in texte
-        if len(d["nom"]) >= 4:
-            assert d["nom"] not in texte
+        assert d["nom"] not in texte and d["reference"] not in texte
+    assert "§" not in texte
     for e in flux_anonyme(evs, cle):
         assert e["type"] not in ("retard", "declaration", "rejet")   # rien d'humiliant ni de privé
 

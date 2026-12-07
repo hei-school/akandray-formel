@@ -19,17 +19,20 @@ biais du modulo est donc inférieur à 2^-500 (test statistique : test_tirage.py
 from __future__ import annotations
 
 import hashlib
-import math
 
 
 def ronde_balise(instant: int, genese: int, periode: int) -> int:
     """Première ronde drand émise strictement après `instant`.
 
     Une ronde r est émise à l'instant genese + (r-1)·periode.
+    Division ENTIÈRE (//) : la version d'origine passait par un flottant (/) et devenait
+    fausse au-delà de 2^53 s (trouvé en séance 2). Précondition : periode > 0.
     """
+    if type(periode) is not int or periode <= 0:
+        raise ValueError("période de la balise : entier strictement positif attendu")
     if instant < genese:
         return 1
-    return math.floor((instant - genese) / periode) + 2
+    return (instant - genese) // periode + 2
 
 
 def instant_ronde(r: int, genese: int, periode: int) -> int:

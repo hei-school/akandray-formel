@@ -1,0 +1,29 @@
+    survivant 1 : +JOUR = 86401
+    survivant 3 : +DELAI_REJET_PROVISOIRE = 4 * JOUR   # Vola confirme « jusqu'à un jour » ; marge x3
+    survivant 4 : +DELAI_REJET_PROVISOIRE = 3 / JOUR   # Vola confirme « jusqu'à un jour » ; marge x3
+    survivant 6 : +DELAI_ABANDON = 31 * JOUR           # H-VOLA-4 : après 30 jours le statut Vola est final
+    survivant 7 : +DELAI_ABANDON = 30 / JOUR           # H-VOLA-4 : après 30 jours le statut Vola est final
+    survivant 9 : +@dataclass(frozen=False)
+    survivant 11 : +@dataclass(frozen=False)
+    survivant 13 : +@dataclass(frozen=False)
+    survivant 15 : +@dataclass(frozen=False)
+    survivant 20 : +Decision = None
+    survivant 21 : +    if credit_existant != "cette_declaration":
+    survivant 22 : +    if credit_existant == "XXcette_declarationXX":
+    survivant 23 : +    if credit_existant != "autre":
+    survivant 24 : +    if credit_existant == "XXautreXX":
+    survivant 25 : +        return Rejeter("XXdeja_crediteeXX", provisoire=False)
+    survivant 26 : +        return Rejeter("deja_creditee", provisoire=True)
+    survivant 27 : +    if isinstance(observation, TransactionVola) and observation.statut != "SUCCEEDED":
+    survivant 28 : +    if isinstance(observation, TransactionVola) and observation.statut == "XXSUCCEEDEDXX":
+    survivant 30 : +        if observation.payeur == telephone_declarant:
+    survivant 31 : +            return Rejeter("XXpayeur_differentXX", provisoire=False)
+    survivant 32 : +            return Rejeter("payeur_different", provisoire=True)
+    survivant 33 : +    if age > DELAI_ABANDON:
+    survivant 34 : +        return Rejeter("XXnon_confirmeXX", provisoire=False)
+    survivant 35 : +        return Rejeter("non_confirme", provisoire=True)
+    survivant 36 : +    if age > DELAI_REJET_PROVISOIRE and not rejet_provisoire_deja:
+    survivant 37 : +    if age >= DELAI_REJET_PROVISOIRE and  rejet_provisoire_deja:
+    survivant 38 : +    if age >= DELAI_REJET_PROVISOIRE or not rejet_provisoire_deja:
+    survivant 39 : +        return Rejeter("XXnon_confirmeXX", provisoire=True)
+    survivant 40 : +        return Rejeter("non_confirme", provisoire=False)

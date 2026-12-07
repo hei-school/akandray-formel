@@ -82,21 +82,51 @@ class Pseudonymiseur:
     def _prf(self, message: str) -> int:
         return int.from_bytes(hmac.new(self._cle, message.encode(), hashlib.sha256).digest()[:8], "big")
 
+    ESSAIS_ALEATOIRES = 32
+
     def _nom(self, etiquette: str, avec_couleur: bool) -> str:
+        """Pseudonyme unique dans la session ; termine toujours.
+
+        Avant (séance 2) : `while True` parmi 30 × 90 = 2 700 noms de membre ; au 2 701e membre
+        de la plateforme, la boucle ne finissait jamais et GET /flux tombait pour tous.
+        Maintenant : quelques tirages pseudo-aléatoires (forme « Nom 23 », inchangée), puis un
+        sondage linéaire BORNÉ sur un nombre assez large pour qu'un nom libre existe :
+        avec d chiffres il y a 9·10^(d−1) nombres par préfixe, et l'on choisit d tel que
+        9·10^(d−1) > |noms déjà pris| ; par les tiroirs, un des nombres sondés est libre.
+        Le nom ne dépend que de l'étiquette (donc de pub(s)), de la clé et des noms déjà
+        donnés : F11 est conservée.
+        """
         if etiquette in self._cache:
             return self._cache[etiquette]
-        essai = 0
-        while True:
-            x = self._prf(f"{etiquette}|{essai}")
-            nom = NOMS[x % len(NOMS)]
+
+        def prefixe(x: int) -> str:
+            p = NOMS[x % len(NOMS)]
             if avec_couleur:
-                nom += " " + COULEURS[(x // len(NOMS)) % len(COULEURS)]
-            nom += f" {(x // 1000) % 90 + 10}"
+                p += " " + COULEURS[(x // len(NOMS)) % len(COULEURS)]
+            return p
+
+        def retenir(nom: str) -> str:
+            self._pris.add(nom)
+            self._cache[etiquette] = nom
+            return nom
+
+        for essai in range(self.ESSAIS_ALEATOIRES):
+            x = self._prf(f"{etiquette}|{essai}")
+            nom = f"{prefixe(x)} {(x // 1000) % 90 + 10}"
             if nom not in self._pris:
-                self._pris.add(nom)
-                self._cache[etiquette] = nom
-                return nom
-            essai += 1
+                return retenir(nom)
+
+        x = self._prf(f"{etiquette}|sondage")
+        chiffres = 3
+        while 9 * 10 ** (chiffres - 1) <= len(self._pris):
+            chiffres += 1
+        bas, etendue = 10 ** (chiffres - 1), 9 * 10 ** (chiffres - 1)
+        depart = (x // 1000) % etendue
+        for i in range(etendue):
+            nom = f"{prefixe(x)} {bas + (depart + i) % etendue}"
+            if nom not in self._pris:
+                return retenir(nom)
+        raise AssertionError("inatteignable : 9·10^(d−1) > |noms pris| garantit un nom libre")
 
     def tontine(self, rang: int) -> str:
         return "Akandray " + self._nom(f"t|{rang}", True)

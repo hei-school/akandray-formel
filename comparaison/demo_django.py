@@ -169,6 +169,63 @@ class B3_DemarrageLaVeilleDeLaPremiereEcheance(TestCase):
         self.assertEqual(pv.net, 0)
 
 
+# ---------------------------------------------------------------------------
+# Séance 2 : les défauts trouvés dans akandray-formel par les propriétés de totalité,
+# rejoués ici sur le vrai code Django. (N3 balise publique et N4 chaîne d'empreintes :
+# non applicables, ce projet n'a ni l'une ni l'autre.)
+# ---------------------------------------------------------------------------
+
+def _tontine_complete(premiere=datetime.date(2026, 12, 15)):
+    u = [User.objects.create_user(f"n{i}@exemple.mg", n, "+261" + t[1:], "x", language="fr")
+         for i, (n, t) in enumerate(NOMS)]
+    creation = a(datetime.date(2026, 12, 1), 9)
+    t = services.create_tontine(u[0], "Tontine du quartier", 20000, premiere, 5,
+                                [("phone", x.phone) for x in u[1:]], now=creation)
+    for x in u[1:]:
+        inv = Invitation.objects.get(tontine=t, contact=x.phone)
+        services.respond_invitation(x, inv.pk, True, now=creation)
+        services.admit_member(u[0], inv.pk, now=creation)
+    t.refresh_from_db()
+    return t, u
+
+
+class N1_PseudonymesPourTroisMilleMembres(TestCase):
+    """formel : boucle sans fin au 2 701e membre. Ici : pas de boucle, mais pas d'unicité non plus (K6)."""
+
+    def test(self):
+        import time
+        from tontines import pseudonyms
+        sel = pseudonyms.new_salt()
+        debut = time.monotonic()
+        noms = {tid: [pseudonyms.member_name(sel, tid, f"u{tid}-{j}") for j in range(10)] for tid in range(300)}
+        duree = time.monotonic() - debut
+        avec_homonymes = sum(len(set(v)) < len(v) for v in noms.values())
+        print(f"\n[N1] 3 000 membres (300 tontines de 10) : pseudonymes calculés en {duree:.2f} s, sans boucle ;"
+              f" mais {avec_homonymes} tontines sur 300 ont deux membres homonymes (K6 : 16 × 8 = 128 noms).")
+        self.assertLess(duree, 5)
+
+
+class N2_EcheanceDuTourZero(TestCase):
+    """Tour hors de 1..N : formel rendait l'échéance du DERNIER tour (x[-1]). Et ici ?"""
+
+    def test(self):
+        t, _ = _tontine_complete()
+        print(f"\n[N2] deadline(0) = {t.deadline(0)} (un mois AVANT la 1re échéance {t.deadline(1)}), sans erreur ;"
+              f" deadline(6) = {t.deadline(6)} pour une tontine de 5 tours.")
+        self.assertEqual(t.deadline(0), datetime.date(2026, 11, 15))
+
+
+class N5_RappelsDeuxJoursAvant(TestCase):
+    """formel : branche des rappels jamais exécutée par les tests de l'agent. Ici ?"""
+
+    def test(self):
+        t, _ = _tontine_complete()
+        n = services.send_reminders(now=a(datetime.date(2026, 12, 14), 10))
+        print(f"\n[N5] {n} rappels envoyés la veille de l'échéance (un par membre) ;"
+              f" branche testée par le projet lui-même (tests.py test_reminders_once, tests_spec.py).")
+        self.assertEqual(n, 5)
+
+
 if __name__ == "__main__":
     Runner = get_runner(settings)
     r = Runner(verbosity=1).run_tests([f"{__name__}"] if False else ["__main__"])

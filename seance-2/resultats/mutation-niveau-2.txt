@@ -1,0 +1,12 @@
+To apply a mutant on disk:
+    mutmut apply <id>
+
+To show a mutant:
+    mutmut show <id>
+
+
+Survived 🙁 (6)
+
+---- src/akandray/core/decision_sync.py (6) ----
+
+4, 9, 11, 13, 15, 20

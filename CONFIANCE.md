@@ -82,6 +82,6 @@ La politique de production ([src/akandray/authz/policies.cedar](src/akandray/aut
 | Bout en bout LocalStack 4.14.0 (sans compte) | réussi : 5 mois, retard, régularisation, vol de référence, Lambda tuée, non-membre, administrateur |
 | Formules sur la trace réelle (F1 F2 F3 F5 F7 F13 F16) | vraies (584 événements) |
 | Fuzzing Atheris | 200 000 entrées, 0 crash |
-| Mutation : tests libres / tests des formules | 41 % / 61 % ; après ajout de 3 tests, `decision_sync` : 100 % des mutants non équivalents |
+| Mutation : tests libres / tests des formules | 43,8 % / 71,2 % (mesure refaite en séance 2, mutmut corrigé) ; `decision_sync` : 100 % des mutants non équivalents |
 | SLO F17 (p99 ≤ 300 ms) | vrai à 1 requête à la fois, **faux** à 2 |
 | ProVerif | **non exécuté** (installation impossible ici) |

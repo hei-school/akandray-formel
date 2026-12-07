@@ -16,7 +16,9 @@ PYTHONPATH=src .venv/bin/python comparaison/demo_formel.py       # les mêmes sc
 
 ## Tous les bugs
 
-Origine : **N** = trouvé par cette comparaison ; **K** = déjà listé dans `../akandray/bugs.md`.
+Origine : **N** (B1–B4) = trouvé par cette comparaison ; **K** = déjà listé dans `../akandray/bugs.md` ;
+**N1–N5** = trouvés en séance 2 par les propriétés de totalité et la couverture des assertions implicites
+(`seance-2/`), puis rejoués sur les deux projets (`demo_django.py`, `demo_formel.py`).
 Gravité : 🔴 grave, 🟠 moyenne, 🟡 faible, 🟢 sans conséquence. « Ce qui est touché » dit quelle règle du cahier des charges est violée.
 Sûreté / sécurité au sens du cours : la sûreté suppose un environnement sans attaquant (erreurs, pannes, délais) ; la sécurité suppose un attaquant qui choisit ses actions.
 
@@ -24,7 +26,7 @@ Sûreté / sécurité au sens du cours : la sûreté suppose un environnement sa
 |---|---|---|---|---|---|---|---|
 | B1 (N) | Une référence mal recopiée bloque le versement de toute la tontine, sans limite de temps ; le fautif n'est pas signalé en retard | 🔴 grave | argent bloqué : aucun versement tant qu'un administrateur n'intervient pas | Sûreté (aussi sécurité : un membre peut le provoquer exprès avec une référence inventée) | 5 membres paient 20 000 Ar ; l'un recopie `MP261215.1802.E77105` en `…E77150` ; à l'échéance, puis à J+7, le versement est refusé (« cotisations en attente ») | **présent** (reproduit) | absent (testé) |
 | B2 (N) | Un membre déclare la référence d'un autre avant lui : la victime ne peut plus la déclarer, son argent n'est reversé à personne, elle reçoit un SMS de retard | 🔴 grave | argent perdu pour la victime (et SMS de retard injustifié) | Sécurité (membre malhonnête qui lit le SMS d'un autre) | Soa paie 20 000 Ar la veille (`MP261214.1930.K55821`) ; Rabe, qui voit son SMS, déclare la référence en premier ; Soa obtient « référence déjà déclarée » ; Akandray reçoit 80 000 Ar, la cagnotte en contient 60 000 | **présent** (reproduit) | absent (vérifié sur le modèle TLA+, et testé) |
-| B3 (N) | Tontine complétée juste avant la 1re échéance : un membre « gagne » 0 Ar et perd son tour | 🔴 grave | argent d'un membre transféré aux autres : il cotise 80 000 Ar et reçoit 0 Ar | Sûreté | le dernier ami accepte à 23h40 le jour de la 1re échéance, le trésorier l'admet ; personne n'a pu cotiser ; au tirage, un membre reçoit 0 Ar | **présent** (reproduit) | **présent** (reproduit ; défaut de la spécification) |
+| B3 (N) | Tontine complétée juste avant la 1re échéance : un membre « gagne » 0 Ar et perd son tour | 🔴 grave | argent d'un membre transféré aux autres : il cotise 80 000 Ar et reçoit 0 Ar | Sûreté | le dernier ami accepte à 23h40 le jour de la 1re échéance, le trésorier l'admet ; personne n'a pu cotiser ; au tirage, un membre reçoit 0 Ar | **présent** (reproduit) | **corrigé en séance 2** (défaut de la spécification ; F15b avec Δ = 14 jours, **choix humain fait manuellement**) |
 | K1 | Cotisation confirmée après le dernier versement, jamais reversée | 🔴 grave | argent perdu pour le payeur | Sûreté | paiement du dernier mois rejeté, versements terminés, puis Vola retrouve le paiement et l'admin le confirme : 10 000 Ar restent chez Akandray | présent (signalé dans `bugs.md`) | absent (prouvé en Dafny, et testé) |
 | K2 | Admission après la 1re date limite : démarrage avec un tour 1 vide | 🔴 grave | argent d'un membre transféré aux autres (même effet que B3) | Sûreté | le trésorier admet le dernier membre entre minuit et le passage de la tâche planifiée (10 min) | présent (signalé dans `bugs.md`) | absent (testé), mais voir B3 |
 | K3 = B4 | Un invité peut répondre après la 1re date limite | 🟢 sans conséquence | aucun : l'admission reste refusée | Sûreté | l'invité répond 2 minutes après minuit, avant le passage de la tâche planifiée | présent (signalé dans `bugs.md`) | **présent** (reproduit) |
@@ -32,6 +34,11 @@ Sûreté / sécurité au sens du cours : la sûreté suppose un environnement sa
 | K5 | Une cotisation annulée reste affichée comme reçue dans le journal | 🟠 moyenne | transparence : même effet | Sûreté | confirmer puis annuler : la somme du journal dépasse les versements | présent (signalé dans `bugs.md`) | absent (par construction, même raison) |
 | K6 | Deux membres d'une même tontine ont le même pseudonyme | 🟡 faible | lisibilité du journal anonymisé (pas l'anonymat lui-même) | Sûreté | tontine de 10 membres : 70 connexions sur 200 montrent deux membres homonymes | présent (signalé dans `bugs.md`) | absent (testé : propriété Hypothesis) |
 | K7 | Deux tontines différentes ont le même pseudonyme | 🟡 faible | lisibilité du journal anonymisé | Sûreté | 100 tontines : au moins une collision | présent (signalé dans `bugs.md`) | absent (testé : propriété Hypothesis) |
+| N1 | Flux public bloqué au-delà de 2 700 membres sur la plateforme (`while True` sans nom libre) | 🟠 moyenne | disponibilité : `GET /flux` ne répond plus, pour tout le monde | Sûreté | 300 tontines de 10 membres : la pseudonymisation du 2 701e membre ne termine pas | absent (pas de recherche d'unicité ; c'est la cause de K6) | **présent** (reproduit), **corrigé en séance 2** (sondage borné) |
+| N2 | Échéance d'un tour hors de 1..N : une date fausse, sans erreur | 🟡 faible (latent : aucun appelant ne le fait) | calendrier | Sûreté | `deadline(0)` / `limite(0)` | **présent** (reproduit : un mois avant la 1re échéance) | **présent** (reproduit : échéance du dernier tour, via `x[-1]`), **corrigé en séance 2** |
+| N3 | Ronde de la balise calculée en flottant ; période 0 : `ZeroDivisionError` | 🟢 hors domaine (instants ≤ 2100) | tirage vérifiable | Sûreté | instant 2^60 + 2, période 3 | non applicable (pas de balise publique) | **présent** (reproduit), **corrigé en séance 2** (`//`, précondition) |
+| N4 | `RecursionError` non déclarée sur une donnée très imbriquée | 🟢 hors domaine | sérialisation canonique de la chaîne d'empreintes | Sûreté | liste imbriquée 5 000 fois | non applicable (pas de chaîne d'empreintes) | **présent** (reproduit), **corrigé en séance 2** (profondeur ≤ 64, `TypeError`) |
+| N5 | Rappels « deux jours avant » jamais exécutés par les tests | — (test manquant, code juste) | exigence non vérifiée | Sûreté | — | testé par le projet | non testé, **testé en séance 2** |
 
 Vocabulaire des deux dernières colonnes :
 - **reproduit** : un scénario exécuté sur le vrai code montre le bug (`demo_django.py`, `demo_formel.py`) ;
@@ -175,7 +182,7 @@ base refuse toute admission après le démarrage.
     - F7, correspondance : tout crédit va à celui qui a payé ;
     - F6 / `ArgentJamaisPerdu` : un paiement déclaré par son payeur finit crédité ;
     - F16 : FAILED n'est jamais définitif, et un rejet est définitif dans les cas prévus.
-- **B3 échappe aux deux approches.** Une preuve ne vaut que ce que vaut la spécification : aucune formule n'exigeait qu'un tour ait une cagnotte. La ligne à ajouter à la spécification serait du type :
+- **B3 échappait aux deux approches** (corrigé depuis en séance 2, Δ = 14 jours, choix humain). Une preuve ne vaut que ce que vaut la spécification : aucune formule n'exigeait qu'un tour ait une cagnotte. La ligne à ajouter à la spécification serait du type :
   ```
   ∀T. démarrée(T) → démarrage(T) ≤ échéance(T,1) − Δ
   ```

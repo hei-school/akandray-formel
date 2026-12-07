@@ -1,0 +1,6 @@
+    survivant 4 : +DELAI_REJET_PROVISOIRE = 3 / JOUR   # Vola confirme « jusqu'à un jour » ; marge x3
+    survivant 9 : +@dataclass(frozen=False)
+    survivant 11 : +@dataclass(frozen=False)
+    survivant 13 : +@dataclass(frozen=False)
+    survivant 15 : +@dataclass(frozen=False)
+    survivant 20 : +Decision = None

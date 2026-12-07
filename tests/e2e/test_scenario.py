@@ -86,8 +86,8 @@ def test_scenario_complet(env):
     assert api(env, "POST", "/connexion", identifiant="inconnu@exemple.mg", mot_de_passe="x" * 12) == \
         api(env, "POST", "/connexion", identifiant=tres["email"], mot_de_passe="mauvais-mdp")
 
-    # --- Création (première échéance dans 10 jours) et invitations
-    premiere = date.today() + timedelta(days=10)
+    # --- Création (première échéance dans 30 jours : il faut laisser Δ = 14 jours, bug B3) et invitations
+    premiere = date.today() + timedelta(days=30)
     s, r = api(env, "POST", "/tontines", tres["jeton"], nom=f"Tontine {suffixe}", montant_min=10000,
                premiere_echeance=premiere.isoformat(), nb_membres=5,
                invites=[g["email"] for g in gens[1:5]] + [gens[5]["tel"]])

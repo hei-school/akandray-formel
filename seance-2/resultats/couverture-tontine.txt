@@ -1,0 +1,52 @@
+......................................................F................. [ 66%]
+....................................                                     [100%]
+=================================== FAILURES ===================================
+_______________________ test_aucun_secret_dans_la_sortie _______________________
+
+    @given(mondes(), st.binary(min_size=16, max_size=32))
+>   def test_aucun_secret_dans_la_sortie(evs, cle):
+
+tests/unit/test_non_interference.py:64: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+evs = [('00000000-0000-0000-0000-000000000001', 'creation', {'membre': '00000000-0000-0000-0000-000000000001', 'beneficiaire': '00000000-0000-0000-0000-000000000001', 'montant': 1, 'tour': 1, ...}, 1780000000)]
+cle = b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x02'
+
+    @given(mondes(), st.binary(min_size=16, max_size=32))
+    def test_aucun_secret_dans_la_sortie(evs, cle):
+        texte = json.dumps(flux_anonyme(evs, cle), ensure_ascii=False)
+        for tid, _, d, _ in evs:
+            assert tid not in texte and d["membre"] not in texte
+            if len(d["nom"]) >= 4:
+>               assert d["nom"] not in texte
+E               assert 'mavo' not in '[{"type": "...min": 5000}]'
+E                 
+E                 'mavo' is contained here:
+E                   ay Farihy mavo 23", "date": "2026-05-28", "nb_membres": 5, "montant_min": 5000}]
+E                 ?           ++++
+E               Failing test case: test_aucun_secret_dans_la_sortie(
+E                   evs=[('00000000-0000-0000-0000-000000000001',
+E                     'creation',
+E                     {'membre': '00000000-0000-0000-0000-000000000001',
+E                      'beneficiaire': '00000000-0000-0000-0000-000000000001',
+E                      'montant': 1,
+E                      'tour': 1,
+E                      'net': 0,
+E                      'nb_membres': 5,
+E                      'montant_min': 5000,
+E                      'nom': 'mavo',
+E                      'reference': '',
+E                      'tontine_id': '00000000-0000-0000-0000-000000000001'},
+E                     1_780_000_000)],
+E                   cle=b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x02',
+E               )
+
+tests/unit/test_non_interference.py:69: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_non_interference.py::test_aucun_secret_dans_la_sortie
+1 failed, 107 passed in 121.15s (0:02:01)
+(pytest a rendu le code 1)
+
+fichier                                        lignes   vues   couv.  lignes jamais exécutées
+src/akandray/core/tontine.py                      355    305   85.9 %  115, 124, 153, 172, 174, 178, 188, 193, 195-198, 203, 206, 220, 225, 227, 232, 251, 253, 269, 271, 284, 286, 289, 305, 316, 342, 354, 387-392, 398, 400, 402, 410, 424, 432-441
+TOTAL                                             355    305   85.9 %
