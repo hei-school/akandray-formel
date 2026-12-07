@@ -533,7 +533,7 @@
 <!-- ================================================================ BILAN -->
 <section class="s">
   <div class="k">Bilan · les tests de la séance et ce qu'ils ont trouvé</div>
-  <h2>Sept tests, cinq défauts corrigés dans le code, un oracle corrigé</h2>
+  <h2>Huit tests, six défauts corrigés dans le code, un oracle corrigé</h2>
   <table class="serre" style="font-size:13.5px">
     <tr><th>Test</th><th>Technique</th><th>Ce qu'il a trouvé</th><th>Correction</th><th>État</th></tr>
     <tr><td class="m">test_flux_anonyme_termine_au_dela_de_2700_membres</td><td>totalité : terminaison</td>
@@ -557,10 +557,13 @@
     <tr><td class="m">Scénarios B3</td><td>Gherkin</td>
       <td>dernier ami admis le soir de l'échéance : cagnotte de 0 Ar</td>
       <td>admissions closes et expiration à échéance(1) − Δ, <span class="humain">Δ = 14 j choisi à la main</span> (<span class="m">tontine.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
+    <tr><td class="m">test_B4_pas_de_reponse_apres_la_cloture_des_admissions</td><td>comparaison avec Django</td>
+      <td>réponse à une invitation acceptée après la clôture, avant le passage de l'échéancier</td>
+      <td>la date est vérifiée, pas seulement le statut (<span class="m">tontine.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
   </table>
   <div class="carte humain-c" style="padding:10px 16px"><p style="font-size:15.5px"><b>Δ = 14 jours a été choisi manuellement.</b> C'est le genre de choix qui dépend de l'humain :
     aucun outil ne peut le déduire, il appartient au client. Il est signalé comme tel dans <span class="m">tontine.py</span> et dans la spécification (F15b).</p></div>
-  <p class="note">Chaque correction a sa propriété, qui sert de test de non-régression. Suite complète : 144 tests réussis, 7 ignorés (squelette du TP).</p>
+  <p class="note">Chaque correction a sa propriété, qui sert de test de non-régression. Suite complète : 147 tests réussis, 7 ignorés (squelette du TP).</p>
   <div class="pied"><span>seance-2/corrige · corrections dans src/akandray/core</span><span>20</span></div>
 </section>
 
@@ -589,7 +592,7 @@
 
 <section class="s" style="gap:12px">
   <div class="k">Bilan · akandray contre akandray-formel, avec les défauts de la séance 2</div>
-  <h2>Django : 11 défauts · formel d'origine : 7 · après la séance : 1</h2>
+  <h2>Django : 11 défauts · formel d'origine : 7 · après la séance : 0</h2>
   <p style="font-size:14px;color:var(--doux)"><b>Gravité</b> · 🔴 grave : argent perdu ou bloqué · 🟠 moyenne : transparence ou disponibilité atteinte, sans perte d'argent · 🟡 faible : gêne ou défaut latent, sans effet aujourd'hui · 🟢 sans conséquence : aucun effet, ou hors du domaine réel</p>
   <table class="serre" style="font-size:13px">
     <tr><th>#</th><th>Défaut</th><th>Gravité</th><th>akandray (Django)</th><th>formel, d'origine</th><th>formel, après la séance 2</th></tr>
@@ -600,7 +603,7 @@
     <tr><td><b>K2</b></td><td>Admission après la 1re échéance : tour 1 vide</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>K4·K5</b></td><td>Journal : cotisation comptée deux fois, ou annulée affichée</td><td>🟠</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>K6·K7</b></td><td>Même pseudonyme pour deux membres, ou deux tontines</td><td>🟡</td><td><span class="tag al">présent</span> <span class="note">88 tontines / 300</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
-    <tr><td><b>B4</b></td><td>Réponse à une invitation après l'échéance</td><td>🟢</td><td><span class="tag al">présent</span></td><td><span class="tag al">présent</span></td><td><span class="tag al">présent</span></td></tr>
+    <tr><td><b>B4</b></td><td>Réponse à une invitation après l'échéance</td><td>🟢</td><td><span class="tag al">présent</span></td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>N1</b></td><td>Flux public bloqué au 2 701<sup>e</sup> membre (boucle sans fin)</td><td>🟠</td><td><span class="tag ok">absent</span> <span class="note">pas d'unicité : K6</span></td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>N2</b></td><td>Échéance du tour 0 : une date fausse, sans erreur</td><td>🟡</td><td><span class="tag al">présent</span> <span class="note">un mois avant</span></td><td><span class="tag al">présent</span> <span class="note">dernier tour</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>N3</b></td><td>Ronde de balise : division flottante, période 0</td><td>🟢</td><td><span class="tag">non applicable</span></td><td><span class="tag al">présent</span> <span class="note">hors domaine</span></td><td><span class="tag ok">absent</span></td></tr>
@@ -608,7 +611,7 @@
     <tr><td><b>N5</b></td><td>Rappels « deux jours avant » jamais exécutés par les tests</td><td>🟡</td><td><span class="tag ok">absent</span></td><td><span class="tag al">présent</span> <span class="note">code juste</span></td><td><span class="tag ok">absent</span></td></tr>
   </table>
   <p class="note" style="font-size:13.5px">B1–B4 et K1–K7 : bilan de la leçon inaugurale. N1–N5 : trouvés par les propriétés de totalité et la couverture des sites (séance 2).
-    Chaque case est rejouée sur le vrai code (<span class="m">comparaison/demo_*.py</span>, formel d'origine = <span class="m">b90f368</span>). B4 : ouvert, sans conséquence. N5 🟡 : le test sert à s'assurer des modifications futures.</p>
+    Chaque case est rejouée sur le vrai code (<span class="m">comparaison/demo_*.py</span>, formel d'origine = <span class="m">b90f368</span>). B4 : la réponse vérifie maintenant la date. N5 🟡 : le test sert à s'assurer des modifications futures.</p>
   <div class="pied"><span>Séance suivante : prouver un programme (Dafny)</span><span>22</span></div>
 </section>
 

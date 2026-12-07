@@ -264,6 +264,10 @@ def repondre_invitation(e: EtatTontine, invitation_id: str, utilisateur: str, ac
                         maintenant: int) -> Resultat:
     if e.statut != "en_attente":
         raise Refus("tontine_deja_demarree")
+    if maintenant > e.limite(1) - DELAI_DEMARRAGE:
+        # B4 (séance 2) : le statut ne passe à « expirée » qu'au passage horaire de l'échéancier ;
+        # on ne s'y fie pas, on vérifie la date, comme dans `admettre`.
+        raise Refus("admissions_closes")
     inv = e.invitations.get(invitation_id)
     if inv is None or inv.reponse is not None:
         raise Refus("invitation_indisponible")

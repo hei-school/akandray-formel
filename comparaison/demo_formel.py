@@ -142,8 +142,8 @@ try:
     m2_evs += T.repondre_invitation(T.etat_depuis_evenements(m2_evs), invs[0][0], str(uuid.uuid4()), True,
                                     LIM + 120).evenements
     verifier(False, "réponse acceptée 2 minutes après la première date limite (avant le passage de l'échéancier)")
-except T.Refus:
-    verifier(True, "réponse refusée après la première date limite")
+except T.Refus as r:   # corrigé en séance 2 : la date est vérifiée, pas seulement le statut
+    verifier(r.code == "admissions_closes", f"réponse refusée après la clôture des admissions ({r.code})")
 
 # ---------------------------------------------------------------------------
 # Séance 2 : défauts trouvés par les propriétés de totalité (corrigés depuis)

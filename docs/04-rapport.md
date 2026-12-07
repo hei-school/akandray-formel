@@ -87,5 +87,6 @@ Détail, tests et mesures : [seance-2/README.md](../seance-2/README.md) (diapos 
 | `canonique` : `RecursionError` non déclarée | totalité | profondeur ≤ 64, `TypeError` (`core/canon.py`) |
 | `test_aucun_secret_dans_la_sortie` : oracle trop fort (« mavo ») | lecture du contre-exemple | secrets marqués « § » |
 | `scripts/mutation.sh` : mutant qui casse l'import compté survivant (mutmut 2) | application d'un survivant à la main | `scripts/pytest_pour_mutmut.sh` |
+| B4 : réponse à une invitation acceptée après la clôture, tant que l'échéancier n'est pas passé | comparaison avec `../akandray` | `repondre_invitation` vérifie la date (`admissions_closes`), comme `admettre` |
 
 Mesure de mutation refaite avec ce correctif : tests libres 67/153 (43,8 %), tests des formules 109/153 (71,2 %).

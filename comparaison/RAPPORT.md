@@ -29,7 +29,7 @@ Sûreté / sécurité au sens du cours : la sûreté suppose un environnement sa
 | B3 (N) | Tontine complétée juste avant la 1re échéance : un membre « gagne » 0 Ar et perd son tour | 🔴 grave | argent d'un membre transféré aux autres : il cotise 80 000 Ar et reçoit 0 Ar | Sûreté | le dernier ami accepte à 23h40 le jour de la 1re échéance, le trésorier l'admet ; personne n'a pu cotiser ; au tirage, un membre reçoit 0 Ar | **présent** (reproduit) | **corrigé en séance 2** (défaut de la spécification ; F15b avec Δ = 14 jours, **choix humain fait manuellement**) |
 | K1 | Cotisation confirmée après le dernier versement, jamais reversée | 🔴 grave | argent perdu pour le payeur | Sûreté | paiement du dernier mois rejeté, versements terminés, puis Vola retrouve le paiement et l'admin le confirme : 10 000 Ar restent chez Akandray | présent (signalé dans `bugs.md`) | absent (prouvé en Dafny, et testé) |
 | K2 | Admission après la 1re date limite : démarrage avec un tour 1 vide | 🔴 grave | argent d'un membre transféré aux autres (même effet que B3) | Sûreté | le trésorier admet le dernier membre entre minuit et le passage de la tâche planifiée (10 min) | présent (signalé dans `bugs.md`) | absent (testé), mais voir B3 |
-| K3 = B4 | Un invité peut répondre après la 1re date limite | 🟢 sans conséquence | aucun : l'admission reste refusée | Sûreté | l'invité répond 2 minutes après minuit, avant le passage de la tâche planifiée | présent (signalé dans `bugs.md`) | **présent** (reproduit) |
+| K3 = B4 | Un invité peut répondre après la 1re date limite | 🟢 sans conséquence | aucun : l'admission reste refusée | Sûreté | l'invité répond 2 minutes après minuit, avant le passage de la tâche planifiée | présent (signalé dans `bugs.md`) | **présent** (reproduit), **corrigé en séance 2** (la date est vérifiée) |
 | K4 | Le journal public montre deux fois une cotisation confirmée, annulée puis reconfirmée | 🟠 moyenne | transparence : le journal ne correspond plus aux versements | Sûreté | confirmer, annuler, reconfirmer une cotisation : elle apparaît 2 fois | présent (signalé dans `bugs.md`) | absent (par construction : aucune opération n'annule un crédit) |
 | K5 | Une cotisation annulée reste affichée comme reçue dans le journal | 🟠 moyenne | transparence : même effet | Sûreté | confirmer puis annuler : la somme du journal dépasse les versements | présent (signalé dans `bugs.md`) | absent (par construction, même raison) |
 | K6 | Deux membres d'une même tontine ont le même pseudonyme | 🟡 faible | lisibilité du journal anonymisé (pas l'anonymat lui-même) | Sûreté | tontine de 10 membres : 70 connexions sur 200 montrent deux membres homonymes | présent (signalé dans `bugs.md`) | absent (testé : propriété Hypothesis) |
@@ -143,12 +143,16 @@ satisfaite par un comportement inacceptable.
 - ou décaler tout le calendrier d'un mois ;
 - ou ne pas tirer au sort un tour dont la cagnotte est nulle.
 
-## B4 — Réponse à une invitation après la première date limite (présent dans les DEUX)
+## B4 — Réponse à une invitation après la première date limite (présent dans les DEUX, corrigé ici en séance 2)
 
 `../akandray` l'a déjà signalé (n°3 de `bugs.md`). Ce dépôt a le même défaut : `repondre_invitation`
 ne vérifie pas l'échéance, seulement le statut, qui ne passe à « expirée » qu'au passage horaire
 de l'échéancier. **Sans conséquence sur l'argent** : `admettre` refuse après l'échéance, et la
 base refuse toute admission après le démarrage.
+
+**Corrigé en séance 2** : `repondre_invitation` vérifie la date comme `admettre`
+(`maintenant > échéance(1) − Δ` → `admissions_closes`), au lieu de se fier au statut.
+Test : `tests/unit/test_tontine.py::test_B4_pas_de_reponse_apres_la_cloture_des_admissions`.
 
 ## Les 7 bugs de `bugs.md` appliqués à ce dépôt
 
@@ -156,7 +160,7 @@ base refuse toute admission après le démarrage.
 |---|---|---|
 | 1 | Cotisation confirmée après le dernier versement, jamais reversée | **absent** : crédit affecté au « tour N+1 » → ordre de remboursement (F2d, `ConservationAtEnd` prouvé ; test `test_credit_declare_avant_la_fin_et_confirme_apres_est_rembourse`) |
 | 2 | Admission après la première date limite | **absent** : `admettre` refuse si `maintenant > limite(1)` (voir B3 pour la limite de ce correctif) |
-| 3 | Réponse après la première date limite | **présent** (B4) |
+| 3 | Réponse après la première date limite | **présent** (B4), corrigé en séance 2 |
 | 4 | Le journal montre deux fois une cotisation confirmée, annulée puis reconfirmée | **absent** : un crédit est unique et n'est jamais annulé (seuls les retards et les exécutions de versement ont une contre-écriture) |
 | 5 | Cotisation annulée affichée comme reçue | **absent**, même raison |
 | 6 | Deux membres d'une tontine avec le même pseudonyme (35 % des connexions) | **absent** : pseudonymes distincts par construction (`test_pseudonymes_distincts_dans_une_session`) |
@@ -186,4 +190,4 @@ base refuse toute admission après le démarrage.
   ```
   ∀T. démarrée(T) → démarrage(T) ≤ échéance(T,1) − Δ
   ```
-- B4 est commun et sans gravité.
+- B4 est commun et sans gravité ; corrigé ici en séance 2.

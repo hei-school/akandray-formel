@@ -37,10 +37,10 @@ l'interrompre, et vérifier ensuite `git status src` (doit être vide).
 
 ## Défauts et pièges trouvés en préparant la séance, et leur correction
 
-Les corrections sont dans `src/`, `tests/unit/test_non_interference.py`, `scripts/` et `.venv/bin/` (non commitées).
+Les corrections sont dans `src/`, `tests/unit/`, `scripts/` et `.venv/bin/` (ce dernier hors dépôt).
 Le TP se fait sur la **version d'origine** (commit `b90f368`), où les défauts sont encore présents :
 sur cette version, les tests du corrigé qui les concernent échouent, et c'est ce que les étudiants doivent trouver.
-Suite complète après corrections : 144 réussis, 7 ignorés (squelette du TP).
+Suite complète après corrections : 147 réussis, 7 ignorés (squelette du TP).
 
 
 1. **`Pseudonymiseur._nom` ne termine pas** au-delà de 2 700 membres sur la plateforme (30 noms × 90 numéros).
@@ -68,6 +68,10 @@ Suite complète après corrections : 144 réussis, 7 ignorés (squelette du TP).
     admissions closes et expiration à `échéance(1) − Δ`. **Δ = 14 jours est un choix humain, fait manuellement** :
     aucun outil ne peut le fixer, il doit être validé par le client (`DELAI_DEMARRAGE` dans `tontine.py`).
     Le test e2e crée maintenant sa tontine à 30 jours au lieu de 10 (non relancé : il demande Docker et LocalStack).
+11. **Bug B4 (réponse à une invitation après la clôture)** : `repondre_invitation` ne vérifiait que le statut,
+    qui ne passe à « expirée » qu'au passage horaire de l'échéancier. Sans conséquence sur l'argent (`admettre`
+    refuse), mais l'invité voyait sa réponse enregistrée. **Corrigé** : la date est vérifiée, refus `admissions_closes`.
+    Test : `tests/unit/test_tontine.py::test_B4_pas_de_reponse_apres_la_cloture_des_admissions`.
 
 ## Comparaison akandray / akandray-formel (diapo 22)
 

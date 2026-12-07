@@ -104,6 +104,18 @@ def test_invite_qui_refuse_n_est_pas_admissible():
         T.admettre(m.etat(), m.invites[0], m.tres, MAINTENANT)
 
 
+@pytest.mark.parametrize("apres", [1, 120, 3600])
+def test_B4_pas_de_reponse_apres_la_cloture_des_admissions(apres):
+    # B4 : avant la séance 2, la réponse était acceptée tant que l'échéancier n'avait pas
+    # fait expirer la tontine (passage horaire), même après la date.
+    m = Monde()
+    cloture = m.etat().limite(1) - T.DELAI_DEMARRAGE
+    with pytest.raises(T.Refus) as r:
+        T.repondre_invitation(m.etat(), m.invites[0], m.users[1], True, cloture + apres)
+    assert r.value.code == "admissions_closes"
+    m.appliquer(T.repondre_invitation(m.etat(), m.invites[0], m.users[1], True, cloture))   # à la limite : accepté
+
+
 def test_expiration_si_pas_complet_a_la_premiere_echeance():
     m = Monde()
     e = m.etat()

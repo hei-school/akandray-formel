@@ -191,7 +191,7 @@ F15b — délai avant le premier tirage (bug B3, ajoutée en séance 2) :
 ∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ          Δ = 14 jours
 ```
 - **Δ = 14 jours est un choix humain, fait manuellement** : aucun outil ne peut le fixer, il dépend du client.
-- **Traduction** : `DELAI_DEMARRAGE` ; refus `admissions_closes` dans `admettre`, `echeance_invalide` à la création,
+- **Traduction** : `DELAI_DEMARRAGE` ; refus `admissions_closes` dans `admettre` et `repondre_invitation` (B4), `echeance_invalide` à la création,
   expiration dès `échéance(T,1) − Δ` ([src/akandray/core/tontine.py](../src/akandray/core/tontine.py)).
 - **Vérifié par** : scénario B3 ([seance-2/corrige/akandray.feature](../seance-2/corrige/akandray.feature)).
 
