@@ -1,6 +1,6 @@
 # Séance 2 — TP : tester à partir d'une spécification
 
-**Durée** : 1 h 15 en salle, à terminer en travail personnel.
+**Durée** : en salle, à terminer en travail personnel.
 **Code** : `akandray-formel`, tel que construit par l'agent.
 **Livrable** (note individuelle) : une fiche qui contient, pour chaque exercice, les formules
 écrites, les propriétés obtenues, ce que la relecture a corrigé, et les chiffres mesurés.

@@ -80,7 +80,6 @@
   <p style="font-size:22px;max-width:900px">Couverture, erreurs du langage, mutation, scénarios en langage naturel :
     ce que chaque technique vérifie, et ce qu'elle ne dit pas. Toutes les mesures sont faites sur
     <span class="m">akandray-formel</span>.</p>
-  <p style="font-size:16px;margin-top:26px">45 min de cours · 1 h 15 de TP</p>
   <div class="pied"><span>Sûreté et sécurité des SI à l'ère des agents IA</span><span>1</span></div>
 </section>
 
@@ -115,7 +114,9 @@
     <div class="carte">
       <h3>Ce qu'est un test</h3>
       <div class="f petit">test = (x, φ)     on exécute P(x), puis on évalue φ(x, P(x))</div>
-      <p style="margin-top:10px">La couverture ne regarde que <b>x</b>, c'est-à-dire le chemin suivi. Elle ignore <b>φ</b>. Un test sans
+      <p style="margin-top:10px"><b><span class="m">φ</span> est l'oracle</b> : ce qui décide si le résultat est juste. Selon le test, c'est une valeur attendue,
+        une formule, l'absence d'exception non déclarée, le temps d'exécution, ou tout comportement observable de l'exécution.</p>
+      <p style="margin-top:8px">La couverture ne regarde que <b>x</b>, c'est-à-dire le chemin suivi. Elle ignore <b><span class="m">φ</span></b>. Un test sans
         <span class="m">assert</span> couvre autant qu'un test qui vérifie la formule.</p>
     </div>
   </div>
@@ -208,7 +209,8 @@
     <div>
       <p><b>Dom(f)</b>, <b>Img(f)</b> et <b>Déclarées(f)</b> font partie de la spécification. On les écrit <b>avant</b> de tester.
         Toute autre exception est une violation, même si « en production, ça ne plante pas ».</p>
-      <p style="margin-top:12px">Hypothesis génère les x de Dom(f). Le langage fournit l'oracle : l'exception elle-même.
+      <p style="margin-top:12px"><b>Hypothesis</b>, bibliothèque Python de tests par propriétés, tire des centaines de x dans Dom(f)
+        et réduit tout contre-exemple au plus simple. Le langage fournit l'oracle : l'exception elle-même.
         C'est pour cela que ce test est le moins cher à écrire.</p>
     </div>
 <pre><span class="c"># Dom : texte quelconque. Img : contact normalisé.
@@ -481,7 +483,7 @@
   </div>
   <div class="grille g2">
     <div class="carte"><h3>∀ se teste, ∃ demande un témoin</h3>
-      <p>∀x. φ(x) : on génère des x et l'on évalue φ. Pour ∃t' ≥ t. crédit ∨ rejet (F6, vivacité), aucun test fini ne conclut.
+      <p>∀x. <span class="m">φ</span>(x) : on génère des x et l'on évalue <span class="m">φ</span>. Pour ∃t' ≥ t. crédit ∨ rejet (F6, vivacité), aucun test fini ne conclut.
         On <b>skolémise</b> : t' = f(t) = t + 30 j, puis on teste la formule ∀ obtenue (F6b, bornée).</p></div>
     <div class="carte"><h3>L'oracle peut avoir tort</h3>
       <p><span class="m">test_aucun_secret_dans_la_sortie</span> échouait. Le contre-exemple réduit est un nom de tontine secret,
@@ -523,7 +525,7 @@
     </ul>
   </div>
   <div class="carte acc" style="margin-top:auto">
-    <h3>TP · 1 h 15</h3>
+    <h3>TP</h3>
     <p>(1) Couverture et échelle d'assertions. (2) Totalité sur Dom(f) : trouver les deux défauts. (3) Les formules de la séance 1 en propriétés,
       puis libres contre formules par mutation. (4) Scénarios Gherkin, et la formule ∀ derrière chacun. Énoncé : <span class="m">seance-2/tp/ENONCE.md</span>.</p>
   </div>

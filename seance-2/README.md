@@ -1,6 +1,6 @@
 # Séance 2 — Tester à partir d'une spécification
 
-45 min de cours, puis 1 h 15 de TP. Tout est mesuré sur le code d'`akandray-formel`, sans rien
+Un cours, puis un TP. Tout est mesuré sur le code d'`akandray-formel`, sans rien
 installer de plus que `requirements.txt` (pytest, Hypothesis, mutmut).
 
 | Fichier | Contenu |
