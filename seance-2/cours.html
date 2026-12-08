@@ -415,7 +415,7 @@
         <tr><td>Robot Framework</td><td>tableaux de mots-clés</td></tr>
         <tr><td>Gauge, Concordion, FitNesse</td><td>Markdown, HTML, tables d'exemples</td></tr>
       </table>
-      <p class="note" style="margin-top:10px">C'est le bug B2 de la version Django, en mots de client. Ce scénario passe sur la version formelle.</p>
+      <p class="note" style="margin-top:10px">C'est le bug B2 de la version profane, en mots de client. Ce scénario passe sur la version formelle.</p>
     </div>
   </div>
   <div class="pied"><span>seance-2/corrige/akandray.feature</span><span>14</span></div>
@@ -557,7 +557,7 @@
     <tr><td class="m">Scénarios B3</td><td>Gherkin</td>
       <td>dernier ami admis le soir de l'échéance : cagnotte de 0 Ar</td>
       <td>admissions closes et expiration à échéance(1) − Δ, <span class="humain">Δ = 14 j choisi à la main</span> (<span class="m">tontine.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
-    <tr><td class="m">test_B4_pas_de_reponse_apres_la_cloture_des_admissions</td><td>comparaison avec Django</td>
+    <tr><td class="m">test_B4_pas_de_reponse_apres_la_cloture_des_admissions</td><td>comparaison avec la version profane</td>
       <td>réponse à une invitation acceptée après la clôture, avant le passage de l'échéancier</td>
       <td>la date est vérifiée, pas seulement le statut (<span class="m">tontine.py</span>)</td><td><span class="tag ok">corrigé</span></td></tr>
   </table>
@@ -590,12 +590,13 @@
   <div class="pied"><span>seance-2/outils · seance-2/resultats</span><span>21</span></div>
 </section>
 
-<section class="s" style="gap:12px">
+<section class="s" style="gap:10px">
+  <style>.t22 td,.t22 th{padding-top:3px;padding-bottom:3px}</style>
   <div class="k">Bilan · akandray contre akandray-formel, avec les défauts de la séance 2</div>
-  <h2>Django : 11 défauts · formel d'origine : 7 · après la séance : 0</h2>
+  <h2>Profane : 11 défauts · formel d'origine : 7 · après la séance : 0</h2>
   <p style="font-size:14px;color:var(--doux)"><b>Gravité</b> · 🔴 grave : argent perdu ou bloqué · 🟠 moyenne : transparence ou disponibilité atteinte, sans perte d'argent · 🟡 faible : gêne ou défaut latent, sans effet aujourd'hui · 🟢 sans conséquence : aucun effet, ou hors du domaine réel</p>
-  <table class="serre" style="font-size:13px">
-    <tr><th>#</th><th>Défaut</th><th>Gravité</th><th>akandray (Django)</th><th>formel, d'origine</th><th>formel, après la séance 2</th></tr>
+  <table class="serre t22" style="font-size:13px">
+    <tr><th>#</th><th>Défaut</th><th>Gravité</th><th>akandray (profane)</th><th>formel, d'origine</th><th>formel, après la séance 2</th></tr>
     <tr><td><b>B1</b></td><td>Référence mal recopiée : versement bloqué</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>B2</b></td><td>Référence d'un autre déclarée : argent perdu</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>B3</b></td><td>Démarrage le soir de l'échéance : 0 Ar gagné</td><td>🔴</td><td><span class="tag al">présent</span></td><td><span class="tag al">présent</span></td><td><span class="tag ok">absent</span> <span class="humain">Δ = 14 j, choix humain</span></td></tr>
@@ -609,9 +610,12 @@
     <tr><td><b>N3</b></td><td>Ronde de balise : division flottante, période 0</td><td>🟢</td><td><span class="tag">non applicable</span></td><td><span class="tag al">présent</span> <span class="note">hors domaine</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>N4</b></td><td>Sérialisation : RecursionError non déclarée</td><td>🟢</td><td><span class="tag">non applicable</span></td><td><span class="tag al">présent</span> <span class="note">hors domaine</span></td><td><span class="tag ok">absent</span></td></tr>
     <tr><td><b>N5</b></td><td>Rappels « deux jours avant » jamais exécutés par les tests</td><td>🟡</td><td><span class="tag ok">absent</span></td><td><span class="tag al">présent</span> <span class="note">code juste</span></td><td><span class="tag ok">absent</span></td></tr>
+      <tr style="border-top:2px solid var(--encre)"><td></td><td><b>Coût avec Claude</b> <span class="note">(équivalent tarif de l'API)</span></td><td></td>
+      <td><b>≈ 5 $</b> <span class="note">· 16 min</span></td><td><b>≈ 20 $</b> <span class="note">· 2 h 47</span></td>
+      <td><b>+ ≈ 21 $</b> <span class="note">· 4 h 20 actives</span></td></tr>
   </table>
-  <p class="note" style="font-size:13.5px">B1–B4 et K1–K7 : bilan de la leçon inaugurale. N1–N5 : trouvés par les propriétés de totalité et la couverture des sites (séance 2).
-    Chaque case est rejouée sur le vrai code (<span class="m">comparaison/demo_*.py</span>, formel d'origine = <span class="m">b90f368</span>). B4 : la réponse vérifie maintenant la date. N5 🟡 : le test sert à s'assurer des modifications futures.</p>
+  <p class="note" style="font-size:13.5px">B1–B4, K1–K7 : leçon inaugurale ; N1–N5 : séance 2 (totalité, couverture des sites). Cases rejouées sur le vrai code
+    (<span class="m">comparaison/demo_*.py</span> ; origine = <span class="m">b90f368</span>). N5 🟡 : le test sert à s'assurer des modifications futures.</p>
   <div class="pied"><span>Séance suivante : prouver un programme (Dafny)</span><span>22</span></div>
 </section>
 
