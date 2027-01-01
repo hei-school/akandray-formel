@@ -318,13 +318,13 @@ def declarer(e: EtatTontine, declaration_id: str, membre: str, reference: str, m
 
 
 def observer_vola(e: EtatTontine, declaration_id: str, observation: TransactionVola | Inconnue | None,
-                  telephone_declarant: str, credit_existant: str | None, maintenant: int) -> Resultat:
+                  email_declarant: str, credit_existant: str | None, maintenant: int) -> Resultat:
     """Applique la décision de synchronisation (decision_sync.decider) à une déclaration."""
     decl = e.declarations[declaration_id]
     r = Resultat()
     if decl.finalisee:
         return r
-    d = decider(maintenant - decl.at, observation, telephone_declarant, credit_existant, decl.rejet_provisoire)
+    d = decider(maintenant - decl.at, observation, email_declarant, credit_existant, decl.rejet_provisoire)
     if isinstance(d, (Attendre, Terminer)):
         return r
     if isinstance(d, Rejeter):

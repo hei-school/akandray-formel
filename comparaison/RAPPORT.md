@@ -105,9 +105,12 @@ que personne ne se sente humilié.
 
 **Ce dépôt** : plusieurs déclarations d'une même référence sont admises. Seul le **crédit**
 est unique, garanti par l'index `credit_reference_unique` et le lemme Dafny `TryCreditIdempotent`.
-La déclaration de l'attaquant est rejetée définitivement pour « payeur différent », celle de Soa
-est créditée, et la cagnotte égale tout ce qu'Akandray a reçu. Les mêmes propriétés sont
-vérifiées par TLC (`Correspondance`, `ArgentJamaisPerdu`) et par le test e2e sur LocalStack.
+**Mise à jour du 1er janvier 2027.** Ce dépôt comparait le numéro du payeur à celui du déclarant, ce qui
+arrêtait l'attaque. La vraie API de Vola ne donne pas ce numéro : ce contrôle a été retiré. Désormais le
+**premier** déclarant est crédité. Dans ce scénario, Rabe reçoit donc le crédit de Soa, dont la déclaration
+est rejetée (« deja_creditee »). L'argent reste dans la cagnotte, mais au nom du mauvais membre, et Soa peut
+être signalée en retard. Si Soa déclare en premier, l'attaque échoue. Risque accepté : F7 et
+[docs/03-menaces.md](../docs/03-menaces.md).
 
 ## B3 — Démarrage le soir de la première échéance (présent dans les DEUX)
 
@@ -171,8 +174,8 @@ Test : `tests/unit/test_tontine.py::test_B4_pas_de_reponse_apres_la_cloture_des_
 | Sujet | `../akandray` | ce dépôt |
 |---|---|---|
 | Tirage | `secrets.SystemRandom` sur le serveur : imprévisible pour les membres, mais **Akandray peut relancer un tirage** et personne ne peut le vérifier | balise publique (drand) après l'échéance : le membre recalcule le tirage dans son navigateur (hypothèses H-BAL-1/2) |
-| Statut Vola | l'API supposée n'a pas de statut : toute réponse 200 est un paiement reçu | `PENDING/SUCCEEDED/FAILED` non monotone, modélisé dans TLA+ (API également **supposée**) |
-| Payeur absent de la réponse Vola | `if tx.sender and …` : si Vola n'envoie pas le numéro, **aucun contrôle** | le numéro est obligatoire, sinon la réponse est rejetée (F18) |
+| Statut Vola | l'API supposée n'a pas de statut : toute réponse 200 est un paiement reçu | `VERIFYING/SUCCEEDED/FAILED` non monotone, modélisé dans TLA+ (vraie API) |
+| Payeur absent de la réponse Vola | `if tx.sender and …` : si Vola n'envoie pas le numéro, **aucun contrôle** | **aucun contrôle non plus** : la vraie API ne donne jamais ce numéro |
 | Rattachement d'un paiement au mois | heure de **déclaration** dans l'application : un paiement Orange à 23h50 déclaré à 0h10 est en retard | heure du **paiement Orange** rapportée par Vola |
 | Historique | ajout seul par le code et des déclencheurs PostgreSQL ; pas d'empreintes | ajout seul + chaîne d'empreintes + ancrage S3 Object Lock : une falsification par un administrateur est détectable |
 | Simplicité | serveur Django, déploiement Render prêt, 3 500 lignes | 7 Lambdas, preuves et modèles, beaucoup plus lourd |
@@ -183,8 +186,8 @@ Test : `tests/unit/test_tontine.py::test_B4_pas_de_reponse_apres_la_cloture_des_
   - Son oracle calcule les cagnottes à partir des cotisations *déclarées et vérifiées*. Il partage donc les hypothèses du code.
   - Aucune de ses 150 simulations ne fait recopier une référence de travers, ni déclarer la référence d'un autre.
   - Dans ce dépôt, ces deux cas sont couverts par des propriétés écrites avant le code et vérifiées sur tous les entrelacements (TLC) :
-    - F7, correspondance : tout crédit va à celui qui a payé ;
-    - F6 / `ArgentJamaisPerdu` : un paiement déclaré par son payeur finit crédité ;
+    - F7, correspondance : tout crédit va à celui qui a payé (**affaiblie** depuis : au premier déclarant, voir B2) ;
+    - F6 / `ArgentJamaisPerdu` : un paiement déclaré finit crédité (au premier déclarant) ;
     - F16 : FAILED n'est jamais définitif, et un rejet est définitif dans les cas prévus.
 - **B3 échappait aux deux approches** (corrigé depuis en séance 2, Δ = 14 jours, choix humain). Une preuve ne vaut que ce que vaut la spécification : aucune formule n'exigeait qu'un tour ait une cagnotte. La ligne à ajouter à la spécification serait du type :
   ```

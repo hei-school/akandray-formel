@@ -11,7 +11,6 @@ from akandray.core.decision_sync import DELAI_ABANDON, DELAI_REJET_PROVISOIRE
 from akandray.core.vola import Inconnue, TransactionVola
 
 GEN, PER = 1_692_803_367, 3
-AKA = "+261320000001"
 NOMS = [("Rakoto Andry", "+261321456789"), ("Rasoa Hanta", "+261372345678"), ("Rabe Tiana", "+261328765432"),
         ("Randria Hery", "+261374561230"), ("Ravelo Soa", "+261329988776")]
 PREMIERE = date(2026, 12, 15)
@@ -32,7 +31,7 @@ class Monde:
         self.evs, self.vola = [], {}
         self.tid = str(uuid.uuid4())
         self.u = [str(uuid.uuid4()) for _ in NOMS]
-        self.tel = {u: t for u, (_, t) in zip(self.u, NOMS)}
+        self.email = {u: f"membre{i}@exemple.mg" for i, u in enumerate(self.u)}
         invs = [(str(uuid.uuid4()), t) for _, t in NOMS[1:]]
         r, _ = T.creer_tontine(self.tid, self.u[0], {NOMS[0][1]}, "Tontine des collègues", 20000, PREMIERE, 5,
                                invs, CREATION)
@@ -46,7 +45,7 @@ class Monde:
         return T.etat_depuis_evenements(self.evs)
 
     def payer(self, u, ref, montant=20000, quand=LIM - 14 * H):
-        self.vola[ref] = TransactionVola(ref, "SUCCEEDED", montant, self.tel[u], AKA, quand, quand)
+        self.vola[ref] = (montant, quand)       # Vola ne sait pas dire que c'est `u` qui a payé
 
     def declarer(self, u, ref, quand=LIM - 13 * H):
         did = str(uuid.uuid4())
@@ -54,7 +53,8 @@ class Monde:
         return did
 
     def synchroniser(self, maintenant):
-        """Ce que fait sync_vola : chaque déclaration en cours, Vola, puis décision (404 = Inconnue)."""
+        """Ce que fait sync_vola : chaque déclaration en cours, de la plus ancienne à la plus
+        récente, Vola (un paiement par référence, attaché au premier email), puis décision."""
         e = self.e()
         for did, d in e.declarations.items():
             if d.finalisee:
@@ -62,8 +62,11 @@ class Monde:
             e = self.e()
             credite = e.credit_declaration.get(d.reference)
             existant = None if credite is None else ("cette_declaration" if credite == did else "autre")
-            obs = self.vola.get(d.reference, Inconnue(d.reference))
-            self.evs += T.observer_vola(e, did, obs, self.tel[d.membre], existant, maintenant).evenements
+            email, obs = self.email[d.membre], Inconnue(d.reference)
+            if d.reference in self.vola:
+                montant, quand = self.vola[d.reference]
+                obs = TransactionVola(d.reference, "SUCCEEDED", montant, email, quand, quand)
+            self.evs += T.observer_vola(e, did, obs, email, existant, maintenant).evenements
 
     def echeance(self, maintenant):
         r = T.traiter_echeances(self.e(), maintenant, lambda n: f"{n:064x}", GEN, PER)
@@ -115,11 +118,13 @@ for u, ref in zip([m.u[0], m.u[1], m.u[3]], [refs[0], refs[1], refs[3]]):
 m.synchroniser(LIM - 2 * H)
 e = m.e()
 motifs = {d.membre: d.rejet_definitif for d in e.declarations.values()}
-verifier(motifs[rabe] == "payeur_different", "la déclaration de l'attaquant est rejetée (payeur différent)")
-verifier(any(c.membre == soa and c.reference == ref_soa for c in e.credits), "les 20 000 Ar de Soa lui sont crédités")
+# Risque accepté le 1er janvier 2027 : la vraie API de Vola ne dit pas qui a payé (F7 faible).
+verifier(any(c.membre == rabe and c.reference == ref_soa for c in e.credits),
+         "LIMITE CONNUE : Rabe, premier déclarant, est crédité des 20 000 Ar de Soa")
+verifier(motifs[soa] == "deja_creditee", "la déclaration de Soa est rejetée : référence déjà créditée")
 m.echeance(LIM + 600)
-verifier(m.e().versements[0].brut == sum(t.montant for t in m.vola.values()),
-         f"cagnotte = tout ce qu'Akandray a reçu ({m.e().versements[0].brut} Ar) : rien n'est perdu")
+verifier(m.e().versements[0].brut == sum(montant for montant, _ in m.vola.values()),
+         f"cagnotte = tout ce qu'Akandray a reçu ({m.e().versements[0].brut} Ar) : l'argent reste dans la cagnotte")
 
 print("\n[B3] Le dernier membre est admis à 23h40 le jour de la première échéance")
 # Corrigé en séance 2 : ∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ, avec Δ = 14 jours.

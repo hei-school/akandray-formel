@@ -37,13 +37,17 @@ def maintenant(evenement: dict | None = None) -> int:
     return int(time.time())
 
 
-def http_get(url: str, en_tetes: dict | None = None, delai: float = 5.0) -> tuple[int, bytes]:
-    req = urllib.request.Request(url, headers=en_tetes or {})
+def http_requete(methode: str, url: str, delai: float = 5.0) -> tuple[int, bytes]:
+    req = urllib.request.Request(url, method=methode, data=b"" if methode == "POST" else None)
     try:
         with urllib.request.urlopen(req, timeout=delai) as r:
             return r.status, r.read(64 * 1024)
     except urllib.error.HTTPError as e:
         return e.code, e.read(64 * 1024)
+
+
+def http_get(url: str, delai: float = 5.0) -> tuple[int, bytes]:
+    return http_requete("GET", url, delai)
 
 
 def journaliser(**champs):

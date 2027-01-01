@@ -18,7 +18,7 @@ with atheris.instrument_imports():
     from akandray.core.vola import (Inconnue, TransactionVola, VolaIndisponible, VolaInvalide,  # noqa: E402
                                     lire_reponse_vola)
 
-AKA = "+261320000001"
+EMAIL = "soa@exemple.mg"
 
 
 def test_un(data: bytes):
@@ -27,12 +27,13 @@ def test_un(data: bytes):
     #  et bloquait la couverture à 44 branches.)
     code, corps = 200, data
     try:
-        r = lire_reponse_vola(code, corps, "MP261129.0001", AKA)
+        r = lire_reponse_vola(code, corps, "MP261129.0001", EMAIL)
     except (VolaInvalide, VolaIndisponible):
         return
     assert isinstance(r, (TransactionVola, Inconnue))
     if isinstance(r, TransactionVola):
-        assert r.reference == "MP261129.0001" and r.montant >= 1 and r.beneficiaire == AKA
+        assert r.reference == "MP261129.0001" and r.email == EMAIL
+        assert (r.statut == "SUCCEEDED") == (r.montant is not None) == (r.paye_le is not None)
 
 
 if __name__ == "__main__":

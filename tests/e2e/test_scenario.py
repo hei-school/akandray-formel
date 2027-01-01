@@ -33,7 +33,6 @@ from akandray.core import calendrier  # noqa: E402
 
 LS = "http://localhost:4566"
 SIM = "http://localhost:58080"
-AKA = "+261320000001"
 JOUR = 86400
 
 
@@ -121,9 +120,7 @@ def test_scenario_complet(env):
     assert f"Tontine {suffixe}" not in texte and not any(g["id"] in texte for g in membres)
 
     lim = calendrier.instants_limites(premiere, 5)
-    # --- Attaque de la séance 11 : gens[1] déclare la référence payée par gens[2]
     ref_victime = payer(membres[2]["tel"], 10000, iso(lim[0] - JOUR))
-    assert api(env, "POST", f"/tontines/{tid}/cotisations", membres[1]["jeton"], reference=ref_victime)[0] == 202
 
     # --- Mois 1 : tout le monde paie sauf gens[3] (retard)
     refs = {}
@@ -133,6 +130,13 @@ def test_scenario_complet(env):
         ref = ref_victime if g is membres[2] else payer(g["tel"], 10000, iso(lim[0] - JOUR))
         refs[g["id"]] = ref
         assert api(env, "POST", f"/tontines/{tid}/cotisations", g["jeton"], reference=ref)[0] == 202
+    # --- Attaque de la séance 11 : gens[1] déclare APRÈS elle la référence payée par gens[2].
+    # (S'il déclarait avant elle, il serait crédité : F7 est faible, docs/03-menaces.md.)
+    assert api(env, "POST", f"/tontines/{tid}/cotisations", membres[1]["jeton"], reference=ref_victime)[0] == 202
+    # Premier passage, à l'heure réelle (au plus une heure après la déclaration en production) :
+    # les références sont enregistrées dans Vola, qui ne confirme rien tout de suite
+    _, err = invoquer("sync_vola")
+    assert not err
     # Une Lambda de synchronisation est tuée juste après avoir écrit un crédit
     _, err = invoquer("sync_vola", maintenant=lim[0] - 3600, panne="apres_commit")
     assert err  # la Lambda est morte
@@ -140,7 +144,7 @@ def test_scenario_complet(env):
     assert not err, out
     s, vue = api(env, "GET", f"/tontines/{tid}", membres[1]["jeton"])
     mien = {p["reference"]: p for p in vue["mes_paiements"]}
-    assert mien[ref_victime]["statut"] == "rejete" and mien[ref_victime]["motif"] == "payeur_different"
+    assert mien[ref_victime]["statut"] == "rejete" and mien[ref_victime]["motif"] == "deja_creditee"
     assert len(vue["cotisations"]) == 4 and vue["cagnotte_en_cours"] == 40000
 
     # --- Échéance du mois 1 puis J+1 : tirage, ordre, frais, retard
@@ -171,7 +175,8 @@ def test_scenario_complet(env):
             montant = 20000 if (k == 2 and g is membres[3]) else 10000
             ref = payer(g["tel"], montant, iso(lim[k - 1] - JOUR))
             assert api(env, "POST", f"/tontines/{tid}/cotisations", g["jeton"], reference=ref)[0] == 202
-        invoquer("sync_vola", maintenant=lim[k - 1] - 3600)
+        invoquer("sync_vola")                                  # enregistre dans Vola
+        invoquer("sync_vola", maintenant=lim[k - 1] - 3600)    # lit la confirmation
         invoquer("versement", maintenant=lim[k - 1] + 60)
         invoquer("versement", maintenant=lim[k - 1] + JOUR + 60)
     s, vue = api(env, "GET", f"/tontines/{tid}", membres[3]["jeton"])
@@ -202,9 +207,9 @@ def test_scenario_complet(env):
 
     # --- Vérification des formules sur la trace réelle
     import verifier_traces as V
-    rows, tels = V.charger("postgresql://akandray_lecture:akandray_lecture_local@localhost:55432/akandray")
+    rows = V.charger("postgresql://akandray_lecture:akandray_lecture_local@localhost:55432/akandray")
     rows = [r for r in rows if r[0] == f"tontine:{tid}"]          # la trace de CE scénario
     refs = {json.loads(r[3])["reference"] for r in rows if r[2] == "declaration"}
     appels = [a for a in requests.get(SIM + "/_sim/appels").json()["appels"] if a["reference"] in refs]
     assert len(rows) > 50 and appels
-    assert V.verifier(rows, tels, appels) == []
+    assert V.verifier(rows, appels) == []

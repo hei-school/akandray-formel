@@ -38,12 +38,14 @@ suivie d'une nouvelle vérification.
 | **IAM Access Analyzer** | impossible sans vrai compte AWS ; remplacé par un contrôle statique | exécuter `aws accessanalyzer validate-policy` / `check-no-new-access` sur un compte |
 | **Terraform** | non installé ; l'infrastructure est déployée par un script boto3 | traduire `infra/deploy.py` en Terraform pour Access Analyzer |
 | **Cognito** | absent de LocalStack sans compte ; remplacé par des jetons EdDSA émis par une Lambda dédiée (brique PyJWT + scrypt) | Cognito/OIDC en production |
-| **Vrai Vola** | dépôt inaccessible ; API **supposée** ([docs/vola-api.yml](vola-api.yml)) | confronter le faux Vola et `vola.py` au vrai `doc/api.yml` |
+| **Vrai Vola** | API confrontée à `doc/api.yml` le 1er janvier 2027 : l'API supposée était **fausse** (ni numéro du payeur, ni bénéficiaire, ni devise). Client et faux Vola réécrits, F7 affaiblie. Jamais exécuté contre le vrai serveur | un essai avec une clé de test et un vrai paiement (en particulier H-VOLA-7) |
 | **Vivacité TLA+ à 2 références** | vérifiée à 1 référence (CI) ; à 2 références, l'exploration a été arrêtée après plus d'une heure, **sans résultat** | Apalache / TLAPS, ou plus de puissance de calcul |
 | **SLO F17** | vrai à 1 requête à la fois (p99 ≈ 240 ms), **faux** à 2 en parallèle (p99 ≈ 1 s) sur LocalStack | mesure sur AWS réel ; LocalStack démarre un conteneur par requête concurrente |
 | **Traduction malgache** | écrite par l'agent, **non relue** | relecture par un locuteur natif (exigence floue => revue humaine) |
 
 ## Test de mutation (séance 2) : tests libres vs tests dérivés des formules
+
+*Mesures antérieures au passage à la vraie API de Vola (1er janvier 2027), non refaites depuis.*
 
 Même code (`vola.py` + `decision_sync.py`, 153 mutants), deux suites :
 

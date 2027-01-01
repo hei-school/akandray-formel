@@ -24,8 +24,6 @@ from akandray.core.vola import TransactionVola  # noqa: E402
 from akandray.infra import db  # noqa: E402
 from akandray.lambdas import sync_vola  # noqa: E402
 
-AKA = "+261320000001"
-
 
 def en_parallele(n, f):
     barriere = threading.Barrier(n)
@@ -76,15 +74,14 @@ def tontine_active(n=5):
 def test_F5_meme_reference_creditee_en_parallele_une_seule_fois(monkeypatch):
     tid, ch, gens, now = tontine_active()
     ref = "MPCONC" + uuid.uuid4().hex[:8].upper()
-    u, tel = gens[1]
+    u, _ = gens[1]
     # 8 déclarations de la même référence par le même membre... (via des déclarations distinctes)
     dids = [str(uuid.uuid4()) for _ in range(8)]
     with db.transaction() as d:
         for did in dids:
             d.ajouter(ch, "declaration", {"declaration_id": did, "membre": u, "reference": ref, "at": now})
-    obs = TransactionVola(ref, "SUCCEEDED", 5000, tel, AKA, now, now)
-    monkeypatch.setenv("NUMERO_AKANDRAY", AKA)
-    monkeypatch.setattr(sync_vola, "interroger_vola", lambda r: obs)
+    obs = TransactionVola(ref, "SUCCEEDED", 5000, f"{u}@exemple.mg", now, now)
+    monkeypatch.setattr(sync_vola, "interroger_vola", lambda r, email: obs)
     # ... traitées par 8 Lambdas en même temps, deux fois chacune
     en_parallele(16, lambda i: sync_vola.traiter(ch, dids[i % 8], ref, now + 60, None))
     with db.transaction() as d:

@@ -1,1 +1,1 @@
-{"reference":"MP261129.0001","status":"FAILED","amount":10000,"currency":"MGA","payer_msisdn":"0321234567","payee_msisdn":"+261320000001","transaction_date":"2026-11-29T10:00:00+03:00","updated_at":"2026-11-29T10:05:00+03:00"}
+{"id":"1","pspPayment":{"pspType":"ORANGE_MONEY","id":"MP261129.0001","amount":null,"creationInstant":null},"creationInstant":"2026-11-29T07:05:00Z","lastPspVerificationInstant":"2026-11-29T08:00:00.123Z","verificationAttemptNb":1,"payer":{"email":"soa@exemple.mg"},"application":{"name":"akandray","apiKey":"k"},"verificationStatus":"FAILED"}

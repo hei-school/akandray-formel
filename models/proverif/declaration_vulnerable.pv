@@ -1,6 +1,12 @@
 (* VARIANTE VULNÉRABLE.
    Akandray — déclaration d'une référence Orange Money auprès de Vola (séance 11).
 
+   ATTENTION (1er janvier 2027) : Akandray est aujourd'hui dans ce cas. La vraie
+   API de Vola ne communique pas le numéro du payeur ; l'attaque trouvée ici est
+   un risque accepté (docs/03-menaces.md, limite 3). Simplification : Vola
+   attache en plus la référence au premier email transmis, ce qui n'empêche pas
+   l'attaque quand l'attaquant déclare en premier.
+
    Propriété (F7, correspondance) :
      ∀m,r,t. crédit(m,r,t) → ∃t'<t. payé(m,r,t')
    traduite en ProVerif :

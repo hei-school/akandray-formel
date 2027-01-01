@@ -17,13 +17,12 @@ from akandray.core.vola import Inconnue, TransactionVola
 
 NIVEAU = int(os.environ.get("NIVEAU", "3"))
 JOUR = 86400  # valeurs de la SPÉCIFICATION, pas importées du code testé
-AKA = "+261320000001"
-TEL = "+261321234567"
-AUTRE = "+261329999999"
+TEL = "soa@exemple.mg"          # identité du déclarant : son email, celui transmis à Vola
+AUTRE = "rabe@exemple.mg"
 
 
 def tx(statut, payeur=TEL, montant=10_000, paye_le=7):
-    return TransactionVola("MP261129.0001", statut, montant, payeur, AKA, paye_le, paye_le)
+    return TransactionVola("MP261129.0001", statut, montant, payeur, paye_le, paye_le)
 
 
 # Les 7 appels qui exécutent chaque ligne de decider (100 % de couverture).
@@ -33,7 +32,7 @@ CAS = [
     ((0, tx("SUCCEEDED", payeur=AUTRE), TEL, None, False), Rejeter("payeur_different", False)),
     ((0, tx("SUCCEEDED"), TEL, None, False), Crediter(10_000, 7)),
     ((30 * JOUR, tx("FAILED"), TEL, None, True), Rejeter("non_confirme", False)),
-    ((3 * JOUR, tx("PENDING"), TEL, None, False), Rejeter("non_confirme", True)),
+    ((3 * JOUR, tx("VERIFYING"), TEL, None, False), Rejeter("non_confirme", True)),
     ((0, None, TEL, None, False), Attendre()),
 ]
 
@@ -69,7 +68,7 @@ def test_niveau_2_decision_exacte_sur_exemples():
 observations = st.one_of(
     st.none(),
     st.builds(Inconnue, st.just("MP261129.0001")),
-    st.builds(tx, st.sampled_from(["PENDING", "SUCCEEDED", "FAILED"]), st.sampled_from([TEL, AUTRE]),
+    st.builds(tx, st.sampled_from(["VERIFYING", "SUCCEEDED", "FAILED"]), st.sampled_from([TEL, AUTRE]),
               st.integers(1, 10**10), st.integers(0, 10**10)),
 )
 # Valeurs limites de la spécification (3 j et 30 j), écrites EN DUR : si on importait
@@ -84,7 +83,7 @@ def test_niveau_3_formule_F16_dans_les_deux_sens(age, obs, credit, deja):
         return
     d = decider(age, obs, TEL, credit, deja)
     reussi = isinstance(obs, TransactionVola) and obs.statut == "SUCCEEDED"
-    bon_payeur = reussi and obs.payeur == TEL
+    bon_payeur = reussi and obs.email == TEL
     if credit == "cette_declaration":
         assert d == Terminer()
     elif credit == "autre":

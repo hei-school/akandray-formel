@@ -16,9 +16,11 @@ from dataclasses import dataclass
 from datetime import datetime
 
 TAILLE_MAX = 16 * 1024
-MONTANT_MAX = 10_000_000_000  # 10 milliards d'ariary : au-delà, réponse absurde
+MONTANT_MAX = 2**31 - 1       # `amount` est un int32 dans l'API de Vola
 RE_REFERENCE = re.compile(r"^[A-Za-z0-9.\-]{6,40}$")
-STATUTS = frozenset({"PENDING", "SUCCEEDED", "FAILED"})
+RE_FRACTION = re.compile(r"\.([0-9]{1,9})(?=Z|[+-]|$)")
+STATUTS = frozenset({"VERIFYING", "SUCCEEDED", "FAILED"})
+PSP = "ORANGE_MONEY"
 RE_MSISDN = re.compile(r"^(?:\+?261|0)(3[2-9])(\d{7})$")
 PREFIXES_ORANGE = frozenset({"32", "37"})
 
@@ -35,16 +37,15 @@ class VolaIndisponible(Exception):
 class TransactionVola:
     reference: str
     statut: str
-    montant: int
-    payeur: str
-    beneficiaire: str
-    paye_le: int
-    maj_le: int
+    montant: int | None     # None tant que le statut n'est pas SUCCEEDED
+    email: str              # email sous lequel la référence est enregistrée : PAS une preuve de paiement
+    paye_le: int | None     # idem
+    maj_le: int | None      # dernière vérification par Vola auprès d'Orange
 
 
 @dataclass(frozen=True)
 class Inconnue:
-    """Vola ne connaît pas (encore) la référence."""
+    """Aucun paiement enregistré dans Vola pour cette référence ET cet email."""
     reference: str
 
 
@@ -73,6 +74,8 @@ def reference_valide(r: object) -> bool:
 def _instant(v: object, champ: str) -> int:
     if not isinstance(v, str) or len(v) > 40:
         raise VolaInvalide(f"{champ} : date absente")
+    # Vola écrit 0, 3, 6 ou 9 décimales ; fromisoformat (Python 3.10) n'en accepte que 3 ou 6.
+    v = RE_FRACTION.sub(lambda m: "." + m.group(1)[:6].ljust(6, "0"), v)
     try:
         d = datetime.fromisoformat(v.replace("Z", "+00:00"))
     except ValueError as e:
@@ -84,11 +87,17 @@ def _instant(v: object, champ: str) -> int:
     return int(d.timestamp())
 
 
+def _objet(v: object, champ: str) -> dict:
+    if not isinstance(v, dict):
+        raise VolaInvalide(f"{champ} : objet JSON attendu")
+    return v
+
+
 def _sans_doublon(paires):
     d = {}
     for k, v in paires:
         if k in d:
-            raise VolaInvalide(f"clé dupliquée {k!r}")
+            raise VolaInvalide("clé dupliquée")
         d[k] = v
     return d
 
@@ -98,7 +107,13 @@ def _constante_interdite(c):
 
 
 def lire_reponse_vola(code_http: int, corps: bytes, reference_demandee: str,
-                      numero_akandray: str) -> TransactionVola | Inconnue:
+                      email_demande: str) -> TransactionVola | Inconnue:
+    """Lit un `Payment` (docs/vola-api.yml), réponse de GET ou de POST /payment.
+
+    Le schéma de Vola ne rend aucun champ obligatoire : ceux dont dépend un crédit
+    le sont ici. Les messages d'erreur ne citent jamais le corps, qui contient la
+    clé d'API (`application.apiKey`).
+    """
     if not reference_valide(reference_demandee):
         raise ValueError("référence demandée invalide (erreur de l'appelant)")
     if code_http == 404:
@@ -112,29 +127,28 @@ def lire_reponse_vola(code_http: int, corps: bytes, reference_demandee: str,
         doc = json.loads(texte, object_pairs_hook=_sans_doublon, parse_constant=_constante_interdite)
     except VolaInvalide:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as e:
+    except (UnicodeDecodeError, ValueError, RecursionError) as e:
         raise VolaInvalide("JSON invalide") from e
-    if not isinstance(doc, dict):
-        raise VolaInvalide("objet JSON attendu")
+    doc = _objet(doc, "réponse")
+    psp = _objet(doc.get("pspPayment"), "pspPayment")
+    payeur = _objet(doc.get("payer"), "payer")
 
-    ref = doc.get("reference")
-    if ref != reference_demandee:
+    if psp.get("pspType") != PSP:
+        raise VolaInvalide("moyen de paiement inattendu")
+    if psp.get("id") != reference_demandee:
         raise VolaInvalide("la réponse ne porte pas sur la référence demandée")
-    statut = doc.get("status")
+    if payeur.get("email") != email_demande:
+        raise VolaInvalide("la réponse ne porte pas sur l'email demandé")
+    statut = doc.get("verificationStatus")
     if not isinstance(statut, str) or statut not in STATUTS:
         raise VolaInvalide("statut inconnu")
-    montant = doc.get("amount")
+    verifie = doc.get("lastPspVerificationInstant")
+    maj_le = None if verifie is None else _instant(verifie, "lastPspVerificationInstant")
+    if statut != "SUCCEEDED":
+        # Montant et date de paiement n'ont de sens qu'une fois le paiement retrouvé chez Orange.
+        return TransactionVola(reference_demandee, statut, None, email_demande, None, maj_le)
+    montant = psp.get("amount")
     if type(montant) is not int or not (1 <= montant <= MONTANT_MAX):
         raise VolaInvalide("montant invalide")
-    if doc.get("currency") != "MGA":
-        raise VolaInvalide("devise inattendue")
-    try:
-        payeur = normaliser_msisdn(doc.get("payer_msisdn"))
-        beneficiaire = normaliser_msisdn(doc.get("payee_msisdn"))
-    except ValueError as e:
-        raise VolaInvalide("numéro invalide") from e
-    if beneficiaire != normaliser_msisdn(numero_akandray):
-        raise VolaInvalide("paiement reçu sur un autre numéro que celui d'Akandray")
-    paye_le = _instant(doc.get("transaction_date"), "transaction_date")
-    maj_le = _instant(doc.get("updated_at"), "updated_at")
-    return TransactionVola(ref, statut, montant, payeur, beneficiaire, paye_le, maj_le)
+    paye_le = _instant(psp.get("creationInstant"), "pspPayment.creationInstant")
+    return TransactionVola(reference_demandee, statut, montant, email_demande, paye_le, maj_le)

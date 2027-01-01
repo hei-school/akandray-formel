@@ -1,14 +1,16 @@
 """Faux services externes pour l'environnement local (séance 7).
 
-  /vola/...   : faux Vola, conforme à docs/vola-api.yml (HYPOTHÈSE, pas la vraie API)
+  /vola/...   : faux Vola, conforme à docs/vola-api.yml (extrait de la vraie API)
   /drand/...  : fausse balise publique d'aléa, au format de drand (HTTP API v1)
   /_sim/...   : simulation (paiements Orange, changements de statut, pannes) —
                 n'existe PAS en production ; sert aux tests de bout en bout.
 
 Comportements modélisés (axiomes H-VOLA-* de docs/02-hypotheses.md) :
-  * une transaction n'est visible de Vola qu'après un « relevé » (404 avant) ;
+  * un paiement n'existe dans Vola qu'après POST /payment (404 avant) ; il reste
+    VERIFYING jusqu'au « relevé » des transactions Orange ;
   * statuts non monotones : FAILED peut redevenir SUCCEEDED ;
-  * Vola ne lie PAS la référence à la personne qui la déclare à Akandray ;
+  * une référence appartient au PREMIER email enregistré (404 puis 500 pour les
+    autres), et Vola ne dit PAS quel numéro a payé ;
   * pannes : 500, 429, réponses tronquées ou mal formées.
 """
 from __future__ import annotations
@@ -20,6 +22,7 @@ import os
 import secrets
 import threading
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from flask import Flask, Response, jsonify, request
@@ -29,14 +32,14 @@ VERROU = threading.Lock()
 TZ = timezone(timedelta(hours=3))
 
 CLE_API = os.environ.get("VOLA_CLE_API", "cle-vola-locale")
-NUMERO_AKANDRAY = os.environ.get("NUMERO_AKANDRAY", "+261320000001")
 GENESE = int(os.environ.get("DRAND_GENESE", "1692803367"))
 PERIODE = int(os.environ.get("DRAND_PERIODE", "3"))
 # En local, l'horloge des Lambdas est simulée : on autorise la balise à servir des rondes « futures ».
 BALISE_STRICTE = os.environ.get("BALISE_STRICTE", "0") == "1"
 SECRET_BALISE = os.environ.get("SECRET_BALISE", secrets.token_hex(32)).encode()
 
-transactions: dict[str, dict] = {}     # référence -> transaction
+transactions: dict[str, dict] = {}     # référence -> transaction chez Orange
+paiements: dict[str, dict] = {}        # référence -> paiement enregistré dans Vola
 visibles: set[str] = set()
 panne = {"mode": None}
 appels: list[dict] = []                # journal des requêtes reçues (contrat d'usage, F16)
@@ -48,30 +51,59 @@ def _iso(t: float) -> str:
 
 # ------------------------------- Vola --------------------------------------
 
-@app.get("/vola/v1/transactions/<reference>")
-def vola_transaction(reference):
+def _payment(p: dict) -> dict:
+    """Schéma Payment de docs/vola-api.yml. Le statut se déduit de ce qu'Orange a relevé."""
+    ref = p["reference"]
+    tx = transactions.get(ref) if ref in visibles and p["verifie"] else None
+    paye = tx is not None and tx["status"] == "SUCCEEDED"
+    return {
+        "id": p["id"],
+        "pspPayment": {"pspType": "ORANGE_MONEY", "id": ref, "amount": tx["amount"] if paye else None,
+                       "creationInstant": tx["transaction_date"] if paye else None},
+        "creationInstant": p["creation"],
+        "lastPspVerificationInstant": _iso(time.time()) if p["verifie"] else None,
+        "verificationAttemptNb": 1 if p["verifie"] else 0,
+        "payer": {"email": p["email"]},
+        "application": {"name": "akandray", "apiKey": CLE_API},
+        "verificationStatus": "SUCCEEDED" if paye else "FAILED" if tx and tx["status"] == "FAILED" else "VERIFYING",
+    }
+
+
+@app.route("/vola/payment", methods=["GET", "POST"])
+def vola_payment():
+    ref, email = request.args.get("pspPaymentId"), request.args.get("payerEmail")
     with VERROU:
-        appels.append({"reference": reference, "instant": time.time()})
-    if request.headers.get("X-Api-Key") != CLE_API:
-        return jsonify(error="UNAUTHORIZED"), 401
+        appels.append({"reference": ref, "methode": request.method, "instant": time.time()})
+    if request.args.get("apiKey") != CLE_API:
+        return jsonify(error="Unauthorized"), 401
+    if not ref or not email or request.args.get("pspType") != "ORANGE_MONEY":
+        return jsonify(error="Bad Request"), 400
     mode = panne["mode"]
     if mode == "500":
-        return jsonify(error="INTERNAL"), 500
+        return jsonify(error="Internal Server Error"), 500
     if mode == "429":
-        return jsonify(error="TOO_MANY_REQUESTS"), 429
+        return jsonify(error="Too Many Requests"), 429
     if mode == "lent":
         time.sleep(8)
     with VERROU:
-        tx = transactions.get(reference)
-        if tx is None or reference not in visibles:
-            return jsonify(error="NOT_FOUND"), 404
-        corps = dict(tx)
+        p = paiements.get(ref)
+        if request.method == "POST":
+            if p is not None:       # déjà enregistrée, quel que soit l'email
+                return jsonify(error="Internal Server Error"), 500
+            p = paiements[ref] = {"id": str(uuid.uuid4()), "reference": ref, "email": email,
+                                  "creation": _iso(time.time()), "verifie": False}
+            corps = _payment(p)     # vérification asynchrone : la réponse est toujours VERIFYING
+            p["verifie"] = True
+        elif p is None or p["email"] != email:
+            return jsonify(error="Not Found"), 404
+        else:
+            corps = _payment(p)
     if mode == "tronque":
         return Response(json.dumps(corps)[:25], status=200, mimetype="application/json")
     if mode == "montant_texte":
-        corps["amount"] = str(corps["amount"])
+        corps["pspPayment"]["amount"] = str(corps["pspPayment"]["amount"])
     if mode == "autre_reference":
-        corps["reference"] = "AUTRE" + reference
+        corps["pspPayment"]["id"] = "AUTRE" + ref
     return jsonify(corps)
 
 
@@ -101,9 +133,8 @@ def sim_paiement():
     t = d.get("transaction_date") or _iso(time.time())
     with VERROU:
         transactions[ref] = {
-            "reference": ref, "status": d.get("status", "PENDING"), "amount": d["amount"], "currency": "MGA",
-            "payer_msisdn": d["payer_msisdn"], "payee_msisdn": d.get("payee_msisdn", NUMERO_AKANDRAY),
-            "transaction_date": t, "updated_at": _iso(time.time()),
+            "reference": ref, "status": d.get("status", "PENDING"), "amount": d["amount"],
+            "payer_msisdn": d["payer_msisdn"], "transaction_date": t,
         }
         if d.get("visible", True):
             visibles.add(ref)
@@ -115,7 +146,6 @@ def sim_statut(reference):
     statut = request.get_json(force=True)["status"]
     with VERROU:
         transactions[reference]["status"] = statut
-        transactions[reference]["updated_at"] = _iso(time.time())
     return jsonify(ok=True)
 
 
@@ -142,6 +172,7 @@ def sim_appels():
 def sim_reinitialiser():
     with VERROU:
         transactions.clear()
+        paiements.clear()
         visibles.clear()
         appels.clear()
         panne["mode"] = None

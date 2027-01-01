@@ -88,20 +88,28 @@ Persistance (un retard ne s'efface pas avec le temps) :
 ```
 ∀c,t. déclaration(c,t) → ∃t' ≥ t. crédit(c,t') ∨ rejet(c,t')
 ```
-et « l'argent payé et déclaré par son payeur finit crédité » :
+et « l'argent payé et déclaré finit crédité », au premier déclarant :
 ```
-∀m,r. payé(m,r) ∧ déclaré(m,r) ∧ ◇ statutVola(r) = SUCCEEDED → ◇ crédit(m,r)
+∀r. déclarée(r) ∧ ◇ statutVola(r) = SUCCEEDED → ◇ crédit(premier(r), r)
 ```
 - **Traduction** : `Vivacite`, `ArgentJamaisPerdu` (TLA+), sous l'équité H-AWS-2.
 - **Vérifié par** : TLC. F6b (bornée : 30 jours) est évaluée sur les traces réelles.
 
-## F7 — Correspondance (authentification du payeur, séance 11)
+## F7 — Correspondance, forme FAIBLE (séance 11)
 
 ```
-∀m,r,t. crédit(m,r,t) → ∃t' < t. payé(m,r,t')
+∀m,r,t. crédit(m,r,t) → m = premier(r) ∧ ∃m',t' < t. payé(m',r,t')
 ```
-- **Traduction** : `Correspondance` (TLA+) ; `query event(Credit(m,r)) ==> event(Paye(m,r))` ([models/proverif](../models/proverif)) ; `decider` vérifie `payeur = téléphone(déclarant)` ([src/akandray/core/decision_sync.py](../src/akandray/core/decision_sync.py)).
-- **Vérifié par** : TLC (la variante `sans_payeur` doit échouer) ; ProVerif (à exécuter, voir 04-rapport) ; `test_F7_*` ; e2e (référence d'un autre déclarée).
+`premier(r)` est le membre de la plus ancienne déclaration de `r` non abandonnée. Un crédit prouve que
+**quelqu'un** a payé `r`, pas que c'est `m`.
+
+La forme forte, `∀m,r,t. crédit(m,r,t) → ∃t' < t. payé(m,r,t')`, **n'est pas garantie**. Elle exigeait de
+comparer le numéro du payeur au téléphone du déclarant, or la vraie API de Vola ne communique pas ce numéro
+(H-VOLA-5). Un membre qui voit la référence d'un autre et la déclare avant lui est crédité à sa place.
+**Risque accepté le 1er janvier 2027 (choix humain).** Pour revenir à la forme forte, il faudrait que Vola
+renvoie le numéro du payeur.
+- **Traduction** : `Correspondance` (TLA+) ; `premieres_declarations` ne transmet à Vola que la première déclaration, `decider` vérifie `email(réponse) = email(déclarant)` ([src/akandray/core/decision_sync.py](../src/akandray/core/decision_sync.py)).
+- **Vérifié par** : TLC (`sans_ordre` doit violer `Correspondance` ; `sans_payeur` montre que `CorrespondanceForte` est fausse) ; `test_F7_*` ; e2e (référence déclarée après son payeur). Les modèles ProVerif portent sur la forme forte (voir leur en-tête).
 
 ## F8 — Tirage
 
@@ -199,9 +207,11 @@ F15b — délai avant le premier tirage (bug B3, ajoutée en séance 2) :
 
 ```
 ∀d,t. requête_vola(r,t) → ∃t' ≤ t. déclaration(d,t')
-∀d. rejet_définitif(d) ↔ créditée_ailleurs(r) ∨ (SUCCEEDED(r) ∧ payeur(r) ≠ déclarant(d)) ∨ (¬SUCCEEDED(r) ∧ âge(d) ≥ 30 j)
+∀d. rejet_définitif(d) ↔ créditée_ailleurs(r) ∨ (SUCCEEDED(r) ∧ email(r) ≠ email(d)) ∨ (¬SUCCEEDED(r) ∧ âge(d) ≥ 30 j)
 ```
 `d` est une déclaration ; `r` la référence de la transaction Orange Money qu'elle déclare (`r` dépend de `d`).
+Le cas `email(r) ≠ email(d)` ne peut venir que d'une réponse non conforme : Vola filtre par email et le lecteur
+la rejette déjà (F18). `decider` le garde en défense.
 Plusieurs déclarations peuvent porter la même référence (bug B2) : on quantifie sur `d`, pas sur la référence.
 (« un statut FAILED n'est jamais définitif avant 30 jours »)
 

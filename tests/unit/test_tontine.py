@@ -14,7 +14,6 @@ from akandray.core import calendrier, tontine as T
 from akandray.core.vola import TransactionVola
 
 GEN, PER = 1_692_803_367, 3
-AKA = "+261320000001"
 MAINTENANT = calendrier.instant_limite(date(2026, 11, 1)) - 12 * 3600
 
 
@@ -29,7 +28,7 @@ class Monde:
         self.tres = str(uuid.uuid4())
         self.n = n
         self.users = [self.tres] + [str(uuid.uuid4()) for _ in range(n - 1)]
-        self.tel = {u: f"+26132{i:07d}" for i, u in enumerate(self.users)}
+        self.email = {u: f"membre{i}@exemple.mg" for i, u in enumerate(self.users)}
         invites = [(str(uuid.uuid4()), f"ami{i}@exemple.mg") for i in range((nb_invites or n - 1))]
         r, self.contacts = T.creer_tontine(self.tid, self.tres, {"tres@exemple.mg"}, "Tontine des amis",
                                            montant_min, date(2026, 12, 15), n, invites, MAINTENANT)
@@ -52,11 +51,11 @@ class Monde:
         ref = ref or f"MP{uuid.uuid4().hex[:10].upper()}"
         did = str(uuid.uuid4())
         self.appliquer(T.declarer(self.etat(), did, u, ref, quand))
-        obs = TransactionVola(ref, "SUCCEEDED", montant, payeur or self.tel[u], AKA, quand, quand)
+        obs = TransactionVola(ref, "SUCCEEDED", montant, payeur or self.email[u], quand, quand)
         e = self.etat()
         credit_existant = "cette_declaration" if e.credit_declaration.get(ref) == did else (
             "autre" if ref in e.credit_declaration else None)
-        return self.appliquer(T.observer_vola(e, did, obs, self.tel[u], credit_existant, quand + 3600)), ref, did
+        return self.appliquer(T.observer_vola(e, did, obs, self.email[u], credit_existant, quand + 3600)), ref, did
 
     def echeance(self, quand):
         return self.appliquer(T.traiter_echeances(self.etat(), quand, balise, GEN, PER))
@@ -201,27 +200,30 @@ def test_credit_declare_avant_la_fin_et_confirme_apres_est_rembourse():
     m.appliquer(T.declarer(m.etat(), did, m.users[1], "MPTARDIF0001", e.limite(5) - 10))
     m.echeance(e.limite(5) + 60)
     assert m.etat().statut == "terminee"
-    obs = TransactionVola("MPTARDIF0001", "SUCCEEDED", 7_000, m.tel[m.users[1]], AKA, e.limite(5) - 10, 0)
-    r = m.appliquer(T.observer_vola(m.etat(), did, obs, m.tel[m.users[1]], None, e.limite(5) + 7200))
+    obs = TransactionVola("MPTARDIF0001", "SUCCEEDED", 7_000, m.email[m.users[1]], e.limite(5) - 10, 0)
+    r = m.appliquer(T.observer_vola(m.etat(), did, obs, m.email[m.users[1]], None, e.limite(5) + 7200))
     assert ("ordre_remboursement", {"declaration_id": did, "membre": m.users[1], "montant": 7_000,
                                     "at": e.limite(5) + 7200}) in r.evenements
 
 
-def test_F7_reference_d_un_autre_membre_rejetee():
+def test_F7_la_reference_va_au_premier_declarant():
+    """F7 est faible. Le voleur qui déclare en PREMIER la référence d'un autre est crédité :
+    Vola ne dit pas qui a payé (risque accepté, docs/03-menaces.md)."""
+    for premier, second in ((1, 2), (2, 1)):        # 1 = payeur, 2 = voleur : l'ordre seul décide
+        m = Monde()
+        m.remplir()
+        quand = m.etat().limite(1) - 100
+        r, ref, _ = m.payer(m.users[premier], 10_000, quand)
+        assert [(t, d["membre"]) for t, d in r.evenements] == [("credit", m.users[premier])]
+        r2, _, _ = m.payer(m.users[second], 10_000, quand, ref=ref)
+        assert [(t, d["motif"], d["provisoire"]) for t, d in r2.evenements] == [("rejet", "deja_creditee", False)]
+
+
+def test_F7_reponse_pour_un_autre_email_jamais_creditee():
     m = Monde()
     m.remplir()
-    e = m.etat()
-    victime, voleur = m.users[1], m.users[2]
-    # le voleur déclare la référence payée par la victime
-    r, ref, did = m.payer(voleur, 10_000, e.limite(1) - 100, payeur=m.tel[victime])
-    assert [t for t, _ in r.evenements] == ["rejet"]
-    assert r.evenements[0][1]["motif"] == "payeur_different"
-    # la victime peut encore déclarer sa propre référence et être créditée
-    did2 = str(uuid.uuid4())
-    m.appliquer(T.declarer(m.etat(), did2, victime, ref, e.limite(1) - 50))
-    obs = TransactionVola(ref, "SUCCEEDED", 10_000, m.tel[victime], AKA, e.limite(1) - 100, 0)
-    r2 = m.appliquer(T.observer_vola(m.etat(), did2, obs, m.tel[victime], None, e.limite(1)))
-    assert [t for t, _ in r2.evenements] == ["credit"]
+    r, _, _ = m.payer(m.users[2], 10_000, m.etat().limite(1) - 100, payeur=m.email[m.users[1]])
+    assert [(t, d["motif"]) for t, d in r.evenements] == [("rejet", "payeur_different")]
 
 
 def test_F5_double_observation_ne_credite_qu_une_fois():
@@ -229,8 +231,8 @@ def test_F5_double_observation_ne_credite_qu_une_fois():
     m.remplir()
     e = m.etat()
     r, ref, did = m.payer(m.users[1], 10_000, e.limite(1) - 100)
-    obs = TransactionVola(ref, "SUCCEEDED", 10_000, m.tel[m.users[1]], AKA, 0, 0)
-    r2 = T.observer_vola(m.etat(), did, obs, m.tel[m.users[1]], "cette_declaration", e.limite(1))
+    obs = TransactionVola(ref, "SUCCEEDED", 10_000, m.email[m.users[1]], 0, 0)
+    r2 = T.observer_vola(m.etat(), did, obs, m.email[m.users[1]], "cette_declaration", e.limite(1))
     assert r2.evenements == []
     assert sum(1 for t, _ in m.evs if t == "credit") == 1
 

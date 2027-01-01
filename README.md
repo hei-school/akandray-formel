@@ -13,8 +13,8 @@ vérifie les modèles pour les protocoles, on teste partout, et on s'appuie sur 
 ```sh
 make outils            # venv Python, Dafny 4.11, TLA+ (une fois)
 make verifier          # preuves Dafny, TLC, équivalence Cedar, tests (≈ 5 min, sans Docker)
-make deployer          # PostgreSQL+PgBouncer, faux Vola, LocalStack 4.14.0, puis déploiement
-make verifier-complet  # + pgTAP, concurrence, bout en bout, traces, fuzzing
+make deployer          # pile VIDE (éphémère) : PostgreSQL+PgBouncer, faux Vola, LocalStack 4.14.0, puis déploiement
+make verifier-complet  # + pgTAP, concurrence, bout en bout, traces, fuzzing, puis tout est effacé
 ```
 Application web : http://localhost:4566/akandray-web/index.html (identifiants admin dans `.local/deploiement.json`).
 

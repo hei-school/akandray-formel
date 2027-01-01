@@ -399,15 +399,16 @@
   <h2>Des spécifications que le client peut lire, et que la machine exécute</h2>
   <div class="grille g2">
 <pre><span class="c"># language: fr</span>
-<span class="kw">Scénario:</span> Déclarer la référence d'un autre ne rapporte rien
+<span class="kw">Scénario:</span> Déclarer après lui la référence d'un autre ne rapporte rien
   <span class="kw">Soit</span> une tontine démarrée de 5 membres au minimum de 10000 Ar
   <span class="kw">Et</span> le membre 2 a payé 10000 Ar par Orange Money
      sous la référence MP2612150001
-  <span class="kw">Quand</span> le membre 3 déclare la référence MP2612150001
+  <span class="kw">Quand</span> le membre 2 déclare la référence MP2612150001
+  <span class="kw">Et</span> le membre 3 déclare la référence MP2612150001
   <span class="kw">Et</span> Vola confirme la référence MP2612150001
   <span class="kw">Alors</span> le membre 3 n'est pas crédité
   <span class="kw">Et</span> la déclaration du membre 3 est rejetée
-     définitivement pour « payeur_different »</pre>
+     définitivement pour « deja_creditee »</pre>
     <div>
       <p><b>Gherkin</b> (BDD, Dan North, 2006) : <i>Soit</i> le contexte, <i>Quand</i> l'action, <i>Alors</i> le résultat attendu.
         Mots-clés traduits dans plus de 70 langues, dont le français.</p>
@@ -417,7 +418,7 @@
         <tr><td>Robot Framework</td><td>tableaux de mots-clés</td></tr>
         <tr><td>Gauge, Concordion, FitNesse</td><td>Markdown, HTML, tables d'exemples</td></tr>
       </table>
-      <p class="note" style="margin-top:10px">C'est le bug B2 de la version profane, en mots de client. Ce scénario passe sur la version formelle.</p>
+      <p class="note" style="margin-top:10px">C'est le bug B2 de la version profane, en mots de client. Ce scénario passe sur la version formelle ; s'il déclare <b>avant</b> lui, le vol réussit (Vola ne dit pas qui a payé).</p>
     </div>
   </div>
   <div class="pied"><span>seance-2/corrige/akandray.feature</span><span>14</span></div>

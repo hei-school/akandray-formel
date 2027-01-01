@@ -1,6 +1,10 @@
 (* VARIANTE CORRIGÉE.
    Akandray — déclaration d'une référence Orange Money auprès de Vola (séance 11).
 
+   ATTENTION (1er janvier 2027) : ce protocole n'est PAS celui d'Akandray. La
+   vraie API de Vola ne communique pas le numéro du payeur : la CORRECTION est
+   irréalisable. Ce modèle montre ce qui deviendrait vrai si Vola le donnait.
+
    Propriété (F7, correspondance) :
      ∀m,r,t. crédit(m,r,t) → ∃t'<t. payé(m,r,t')
    traduite en ProVerif :

@@ -28,6 +28,8 @@ l'interrompre, et vérifier ensuite `git status src` (doit être vide).
 
 ## Mesures citées dans les diapos
 
+Ces mesures et `resultats/` datent d'avant le passage à la vraie API de Vola (1er janvier 2027) ; elles n'ont pas été refaites.
+
 | Mesure | Résultat |
 |---|---|
 | Échelle d'assertions sur `decider` (40 mutants), couverture 100 % à chaque niveau | niveaux 0 et 1 : 9 tués ; niveau 2 : 34 ; niveau 3 : 35 (5 survivants équivalents) |

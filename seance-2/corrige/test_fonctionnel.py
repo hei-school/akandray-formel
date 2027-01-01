@@ -74,10 +74,10 @@ def _(ctx, k, ref):
 @etape(r"Vola confirme la référence (\S+)")
 def _(ctx, ref):
     w = ctx["w"]
-    payeur, montant, quand = ctx["orange"][ref]
+    _, montant, quand = ctx["orange"][ref]
     for did in ctx["declarations"].values():
         if w.etat().declarations[did].reference == ref:
-            w.vola_confirme(did, payeur, montant, quand, MAINTENANT + 3600)
+            w.vola_confirme(did, montant, quand, MAINTENANT + 3600)
 
 
 @etape(r"le dernier invité est admis (\d+) (minutes|jours) avant la date limite du tour 1")
@@ -115,6 +115,12 @@ def _(ctx, k, manque, tour):
 def _(ctx, k, tour):
     w = ctx["w"]
     assert (w.membre(int(k)), int(tour)) not in w.etat().retards
+
+
+@etape(r"le membre (\d+) est crédité de (\d+) Ar")
+def _(ctx, k, montant):
+    w = ctx["w"]
+    assert [c.montant for c in w.etat().credits if c.membre == w.membre(int(k))] == [int(montant)]
 
 
 @etape(r"le membre (\d+) n'est pas crédité")

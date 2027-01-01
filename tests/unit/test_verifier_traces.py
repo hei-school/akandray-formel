@@ -30,28 +30,36 @@ BASE = [("creation", {"nb_membres": 5}), ("admission", {"membre": "a"}),
 
 
 def test_trace_correcte():
-    assert V.verifier(trace(BASE), {}) == []
+    assert V.verifier(trace(BASE)) == []
 
 
 def test_F5_double_credit_detecte():
     t = BASE[:4] + [("declaration", {"declaration_id": "d2", "membre": "a", "reference": "R1", "at": 2}),
                     ("credit", {"declaration_id": "d2", "membre": "a", "reference": "R1", "montant": 100, "tour": 1})]
-    assert any(e.startswith("F5") for e in V.verifier(trace(t), {}))
+    assert any(e.startswith("F5") for e in V.verifier(trace(t)))
 
 
 def test_F7_credit_sans_declaration_detecte():
     t = BASE[:2] + [("credit", {"declaration_id": "dX", "membre": "a", "reference": "R9", "montant": 5, "tour": 1})]
-    assert any(e.startswith("F7") for e in V.verifier(trace(t), {}))
+    assert any(e.startswith("F7") for e in V.verifier(trace(t)))
+
+
+def test_F7_credit_au_second_declarant_detecte():
+    t = BASE[:2] + [("declaration", {"declaration_id": "d0", "membre": "b", "reference": "R1", "at": 0})] + BASE[2:]
+    assert any("antérieure" in e for e in V.verifier(trace(t)))
+    # ... sauf si la première déclaration a été abandonnée avant
+    t.insert(3, ("rejet", {"declaration_id": "d0", "motif": "non_confirme", "provisoire": False}))
+    assert V.verifier(trace(t)) == []
 
 
 def test_F3_frais_faux_detectes():
     t = BASE[:4] + [("ordre_versement", {"tour": 1, "beneficiaire": "a", "brut": 100, "frais": 4, "net": 96})]
-    assert any(e.startswith("F3") for e in V.verifier(trace(t), {}))
+    assert any(e.startswith("F3") for e in V.verifier(trace(t)))
 
 
 def test_F2_argent_disparu_detecte():
     t = BASE[:4] + [("ordre_versement", {"tour": 1, "beneficiaire": "a", "brut": 90, "frais": 4, "net": 86})]
-    assert any(e.startswith("F2") for e in V.verifier(trace(t), {}))
+    assert any(e.startswith("F2") for e in V.verifier(trace(t)))
 
 
 def test_F13_falsification_detectee():
@@ -59,13 +67,13 @@ def test_F13_falsification_detectee():
     r = list(rows[3])
     r[3] = r[3].replace("100", "10")
     rows[3] = tuple(r)
-    assert any(e.startswith("F13") for e in V.verifier(rows, {}))
+    assert any(e.startswith("F13") for e in V.verifier(rows))
 
 
 def test_F16_appel_vola_sans_declaration_detecte():
-    assert any(e.startswith("F16") for e in V.verifier(trace(BASE), {}, [{"reference": "R7", "instant": 5000}]))
+    assert any(e.startswith("F16") for e in V.verifier(trace(BASE), [{"reference": "R7", "instant": 5000}]))
 
 
 def test_F6_bornee_detectee():
     t = BASE[:3]
-    assert any(e.startswith("F6") for e in V.verifier(trace(t), {}, maintenant=31 * 86400))
+    assert any(e.startswith("F6") for e in V.verifier(trace(t), maintenant=31 * 86400))

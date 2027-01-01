@@ -28,7 +28,7 @@ from akandray.core.vola import (Inconnue, TransactionVola, VolaIndisponible, Vol
                                 lire_reponse_vola, normaliser_msisdn)
 
 AN_2100 = 4_102_444_800          # 1er janvier 2100 : borne du domaine des instants (cf. vola._instant)
-AKA = "+261320000001"
+EMAIL = "soa@exemple.mg"
 
 
 class Delai(Exception):
@@ -164,15 +164,15 @@ json_valeurs = st.recursive(
     st.none() | st.booleans() | st.integers(-2**70, 2**70) | st.floats(allow_nan=True) | st.text(max_size=20),
     lambda f: st.lists(f, max_size=4) | st.dictionaries(st.text(max_size=12), f, max_size=6), max_leaves=20)
 champs = st.fixed_dictionaries({}, optional={
-    "reference": st.sampled_from(["MP261129.0001", "AUTRE.0001"]) | st.text(max_size=8) | st.none(),
-    "status": st.sampled_from(["PENDING", "SUCCEEDED", "FAILED", "succeeded", ""]) | json_valeurs,
-    "amount": st.integers(-10, 2 * 10**10) | json_valeurs,
-    "currency": st.sampled_from(["MGA", "EUR"]) | json_valeurs,
-    "payer_msisdn": st.sampled_from(["0321234567", "+261 34 12 345 67", "12"]) | json_valeurs,
-    "payee_msisdn": st.sampled_from([AKA, "0320000001", "0330000001"]) | json_valeurs,
-    "transaction_date": st.sampled_from(["2026-11-29T10:00:00+03:00", "2026-11-29T10:00:00", "1999-01-01T00:00:00Z",
-                                         "x", "9999-12-31T23:59:59-23:59"]) | json_valeurs,
-    "updated_at": st.sampled_from(["2026-11-29T10:05:00Z", ""]) | json_valeurs,
+    "pspPayment": json_valeurs | st.fixed_dictionaries({}, optional={
+        "pspType": st.just("ORANGE_MONEY") | json_valeurs,
+        "id": st.sampled_from(["MP261129.0001", "AUTRE.0001"]) | json_valeurs,
+        "amount": st.integers(-10, 2**32) | json_valeurs,
+        "creationInstant": st.sampled_from(["2026-11-29T10:00:00Z", "2026-11-29T10:00:00.123456789Z", "1999-01-01T00:00:00Z",
+                                            "2026-11-29T10:00:00", "x", "9999-12-31T23:59:59-23:59"]) | json_valeurs}),
+    "payer": st.just({"email": EMAIL}) | json_valeurs,
+    "verificationStatus": st.sampled_from(["VERIFYING", "SUCCEEDED", "FAILED", "succeeded", ""]) | json_valeurs,
+    "lastPspVerificationInstant": st.sampled_from(["2026-11-29T10:05:00Z", ""]) | json_valeurs,
 })
 
 
@@ -181,7 +181,7 @@ champs = st.fixed_dictionaries({}, optional={
                  json_valeurs.map(lambda d: json.dumps(d).encode())))
 def test_lire_reponse_vola_total(code, corps):
     try:
-        r = lire_reponse_vola(code, corps, "MP261129.0001", AKA)
+        r = lire_reponse_vola(code, corps, "MP261129.0001", EMAIL)
     except (VolaInvalide, VolaIndisponible):
         return
     assert isinstance(r, (TransactionVola, Inconnue))

@@ -7,7 +7,8 @@ Un journal d'exécution est une structure finie ; vérifier une trace revient à
 
   F5   ∀c1,c2 ∈ Crédits. ref(c1) = ref(c2) → c1 = c2
   F7   ∀c ∈ Crédits. ∃d ∈ Déclarations. d.id = c.declaration ∧ d.membre = c.membre ∧ d.ref = c.ref
-       ∧ seq(d) < seq(c)    (et, côté Vola, payeur(ref) = téléphone(membre) : vérifié via le faux Vola)
+       ∧ seq(d) < seq(c) ∧ d est la première déclaration de d.ref
+       (F7 est faible : Vola ne dit pas qui a payé, la trace ne peut donc pas le vérifier)
   F6b  ∀d ∈ Déclarations. âge(d) > 30 j → crédité(d) ∨ rejeté_définitivement(d)     (vivacité BORNÉE)
   F2   ∀T. Σ crédits = Σ (net + frais) des versements + cagnotte du tour ouvert
   F1   ∀T terminée. ∀m ∈ Membres(T). |{k : bén(T,k) = m}| = 1
@@ -43,11 +44,10 @@ def charger(dsn):
         # (et non ORDER BY id : sous concurrence, l'identité est attribuée AVANT le verrou
         #  de chaîne, donc l'ordre des id peut différer de celui des seq — bogue du
         #  vérificateur trouvé sur la trace réelle.)
-        tels = dict(c.execute("SELECT user_id::text, telephone FROM personne").fetchall())
-    return rows, tels
+    return rows
 
 
-def verifier(rows, tels, appels_vola=None, transactions_vola=None, maintenant=None):
+def verifier(rows, appels_vola=None, maintenant=None):
     echecs = []
     par_chaine = defaultdict(list)
     for r in rows:
@@ -62,15 +62,17 @@ def verifier(rows, tels, appels_vola=None, transactions_vola=None, maintenant=No
     for ref, n in Counter(d["reference"] for _, _, d in credits).items():
         if n > 1:
             echecs.append(f"F5 : référence {ref} créditée {n} fois")
-    # F7 (partie Akandray) + correspondance avec le payeur Vola si disponible
+    # F7. Une déclaration antérieure écartée définitivement avant le crédit ne compte plus ;
+    # « deja_creditee » n'écarte pas : ce serait justement la victime d'un mauvais ordre.
+    abandonnees = {json.loads(r[3])["declaration_id"] for r in rows if r[2] == "rejet"
+                   and not json.loads(r[3])["provisoire"] and json.loads(r[3]).get("motif") != "deja_creditee"}
     for ch, seq, d in credits:
         x = decls.get(d["declaration_id"])
         if not x or x[0] != ch or x[1] >= seq or x[2]["membre"] != d["membre"] or x[2]["reference"] != d["reference"]:
             echecs.append(f"F7 : crédit {d['reference']} sans déclaration antérieure du même membre")
-        if transactions_vola is not None:
-            tx = transactions_vola.get(d["reference"])
-            if not tx or tx.get("payer") != tels.get(d["membre"]):
-                echecs.append(f"F7 : crédit {d['reference']} à un membre qui n'est pas le payeur Orange")
+        elif any(y[2]["reference"] == d["reference"] and y[3] < x[3] and did not in abandonnees
+                 for did, y in decls.items()):
+            echecs.append(f"F7 : crédit {d['reference']} alors qu'une autre déclaration était antérieure")
     # F6 bornée
     if maintenant:
         creditees = {d["declaration_id"] for _, _, d in credits}
@@ -121,7 +123,7 @@ def main():
     p.add_argument("--exclure", default="Concurrence,Places",
                    help="noms de tontines écrites par les tests d'intégration (violations VOLONTAIRES)")
     a = p.parse_args()
-    rows, tels = charger(a.dsn)
+    rows = charger(a.dsn)
     noms = {r[0]: json.loads(r[3]).get("nom") for r in rows if r[2] == "creation"}
     exclues = {c for c, n in noms.items() if n in a.exclure.split(",")}
     # les chaînes « Concurrence » contiennent aussi des crédits insérés sans déclaration
@@ -130,14 +132,14 @@ def main():
         print(f"({len(exclues)} chaîne(s) des tests d'intégration exclue(s) : elles violent F7 exprès)")
     refs_exclues = {json.loads(r[3]).get("reference") for r in rows if r[0] in exclues and r[2] == "declaration"}
     rows = [r for r in rows if r[0] not in exclues]
-    appels = txs = None
+    appels = None
     try:
         appels = json.loads(urllib.request.urlopen(a.vola + "/_sim/appels", timeout=3).read())["appels"]
     except Exception:
         print("(journal du faux Vola indisponible : F16 non évaluée)")
     if appels is not None and exclues:
         appels = [x for x in appels if x["reference"] not in refs_exclues]
-    echecs = verifier(rows, tels, appels, txs)
+    echecs = verifier(rows, appels)
     n = len(rows)
     if echecs:
         print(f"{len(echecs)} formule(s) fausse(s) sur une trace de {n} événements :")

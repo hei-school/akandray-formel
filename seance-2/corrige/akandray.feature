@@ -29,14 +29,27 @@ Fonctionnalité: Cotiser, être tiré au sort et recevoir la cagnotte
     Et la date limite du tour 2 est passée d'un jour
     Alors le membre 2 n'est pas en retard au tour 2
 
-  # F7 : crédit(m, r, t) → ∃ t' < t. payé(m, r, t')   (bug B2 de la version Django)
-  Scénario: Déclarer la référence Orange Money d'un autre membre ne rapporte rien
+  # F7 (faible) : crédit(m, r, t) → m est le premier déclarant de r ∧ ∃ m', t' < t. payé(m', r, t')
+  # Vola ne dit pas QUI a payé : seul l'ordre des déclarations départage deux membres.
+  Scénario: Déclarer après lui la référence d'un autre membre ne rapporte rien
+    Soit une tontine démarrée de 5 membres au minimum de 10000 Ar
+    Et le membre 2 a payé 10000 Ar par Orange Money sous la référence MP2612150001
+    Quand le membre 2 déclare la référence MP2612150001
+    Et le membre 3 déclare la référence MP2612150001
+    Et Vola confirme la référence MP2612150001
+    Alors le membre 2 est crédité de 10000 Ar
+    Et le membre 3 n'est pas crédité
+    Et la déclaration du membre 3 est rejetée définitivement pour « deja_creditee »
+
+  # !!! RISQUE ACCEPTÉ (choix humain, 1er janvier 2027) : le vol réussit si le voleur déclare en premier.
+  Scénario: Déclarer avant lui la référence d'un autre membre détourne sa cotisation
     Soit une tontine démarrée de 5 membres au minimum de 10000 Ar
     Et le membre 2 a payé 10000 Ar par Orange Money sous la référence MP2612150001
     Quand le membre 3 déclare la référence MP2612150001
+    Et le membre 2 déclare la référence MP2612150001
     Et Vola confirme la référence MP2612150001
-    Alors le membre 3 n'est pas crédité
-    Et la déclaration du membre 3 est rejetée définitivement pour « payeur_different »
+    Alors le membre 3 est crédité de 10000 Ar
+    Et le membre 2 n'est pas crédité
 
   # Formule qui MANQUAIT dans la leçon inaugurale (bug B3) :
   #   ∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ

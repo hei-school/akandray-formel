@@ -5,43 +5,48 @@
 (* Traduction en TLA+ des formules de docs/01-specification.md :           *)
 (*   F5  ∀c,t1,t2. crédit(c,t1) ∧ crédit(c,t2) → t1 = t2   (PasDeDoubleCredit) *)
 (*   F6  ∀c,t. déclaration(c,t) → ∃t'≥t. crédit(c,t') ∨ rejet(c,t')  (Vivacite) *)
-(*   F7  ∀m,r,t. crédit(m,r,t) → ∃t'<t. payé(m,r,t')     (Correspondance)  *)
+(*   F7  (faible) crédit(m,r) → r payée ∧ m premier déclarant (Correspondance) *)
+(*       La forme forte, « m a payé r », est FAUSSE avec la vraie API de     *)
+(*       Vola : CorrespondanceForte, violée par VolaSync_sans_payeur.cfg.    *)
 (*   F16 contrat Vola : on n'interroge Vola que sur une référence déclarée ; *)
 (*       FAILED n'est jamais définitif (FAILED -> SUCCEEDED possible).     *)
 (*                                                                         *)
 (* Hypothèses fournisseur (docs/02-hypotheses.md) traduites en axiomes :   *)
-(*   H-VOLA-1 Vola ne voit une transaction qu'après le paiement Orange.    *)
-(*   H-VOLA-3 Statuts : PENDING -> SUCCEEDED | FAILED ; FAILED -> SUCCEEDED ;*)
-(*            SUCCEEDED est final. Le payeur d'une transaction ne change pas.*)
+(*   H-VOLA-1 SUCCEEDED n'est possible qu'après le paiement Orange.         *)
+(*   H-VOLA-3 Statuts : VERIFYING -> SUCCEEDED | FAILED ; FAILED -> SUCCEEDED ;*)
+(*            SUCCEEDED est final.                                         *)
+(*   H-VOLA-5 Une référence appartient au premier email transmis ; Vola ne *)
+(*            dit pas qui a payé.                                          *)
 (*   H-AWS-1  Une Lambda peut être tuée à tout moment (Panne) et une       *)
 (*            invocation planifiée peut chevaucher la précédente (Workers). *)
 (*                                                                         *)
 (* Deux constantes réintroduisent les bogues de conception :               *)
 (*   MarquageSepare  : « vérifier puis créditer, puis marquer traité » en  *)
 (*                     plusieurs transactions -> double crédit (F5).       *)
-(*   SansVerifPayeur : on crédite le déclarant sans comparer au payeur     *)
-(*                     rapporté par Vola -> F7 fausse (séance 11).         *)
+(*   SansOrdre       : on crédite un déclarant sans vérifier qu'il est le  *)
+(*                     premier -> même la F7 faible est fausse.            *)
 (***************************************************************************)
 EXTENDS Integers, Sequences, FiniteSets
 
 CONSTANTS Membres, Refs, Workers, Aucun, Timeout, MaxTime,
-          MarquageSepare, SansVerifPayeur
+          MarquageSepare, SansOrdre
 
 Decls == Membres \X Refs
-Statuts == {"ABSENT", "PENDING", "SUCCEEDED", "FAILED"}
+Statuts == {"ABSENT", "VERIFYING", "SUCCEEDED", "FAILED"}
 
 VARIABLES
     payeur,    \* [Refs -> Membres \cup {Aucun}] : qui a réellement payé chez Orange
-    vola,      \* [Refs -> Statuts]                : ce que Vola répond
+    vola,      \* [Refs -> Statuts]                : statut dans Vola (ABSENT = pas enregistrée)
+    premier,   \* [Refs -> Membres \cup {Aucun}] : premier déclarant, dont l'email est transmis à Vola
     declT,     \* [Decls -> -1..MaxTime]           : instant de déclaration (-1 = pas déclarée)
     credits,   \* Seq(Decls)                       : journal des crédits (ajout seul)
     traite,    \* SUBSET Decls : marque « traité » (seulement si MarquageSepare)
     rejets,    \* SUBSET Decls : rejets (provisoires ou définitifs)
-    definitifs,\* SUBSET Decls : rejets définitifs (payeur différent, déjà créditée)
+    definitifs,\* SUBSET Decls : rejets définitifs (référence déjà créditée)
     pc, cur, obs,  \* état local de chaque Lambda de synchronisation
     temps
 
-vars == <<payeur, vola, declT, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
+vars == <<payeur, vola, premier, declT, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
 
 CreditSet == { credits[i] : i \in 1..Len(credits) }
 RefsCreditees == { d[2] : d \in CreditSet }
@@ -57,6 +62,7 @@ Fini(d) ==
 TypeOK ==
     /\ payeur \in [Refs -> Membres \cup {Aucun}]
     /\ vola \in [Refs -> Statuts]
+    /\ premier \in [Refs -> Membres \cup {Aucun}]
     /\ declT \in [Decls -> -1..MaxTime]
     /\ traite \subseteq Decls /\ rejets \subseteq Decls /\ definitifs \subseteq rejets
     /\ pc \in [Workers -> {"libre", "lu", "a_marquer"}]
@@ -65,6 +71,7 @@ TypeOK ==
 Init ==
     /\ payeur = [r \in Refs |-> Aucun]
     /\ vola = [r \in Refs |-> "ABSENT"]
+    /\ premier = [r \in Refs |-> Aucun]
     /\ declT = [d \in Decls |-> -1]
     /\ credits = << >>
     /\ traite = {} /\ rejets = {} /\ definitifs = {}
@@ -78,7 +85,7 @@ Init ==
 Payer(m, r) ==
     /\ payeur[r] = Aucun
     /\ payeur' = [payeur EXCEPT ![r] = m]
-    /\ UNCHANGED <<vola, declT, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
+    /\ UNCHANGED <<vola, premier, declT, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
 
 \* Un membre déclare une référence. N'importe quelle référence : un membre
 \* malhonnête peut déclarer la référence d'un autre (attaquant de la séance 11).
@@ -89,80 +96,85 @@ Declarer(m, r) ==
     /\ declT[<<m, r>>] = -1
     /\ temps + Timeout <= MaxTime
     /\ declT' = [declT EXCEPT ![<<m, r>>] = temps]
+    /\ premier' = IF premier[r] = Aucun THEN [premier EXCEPT ![r] = m] ELSE premier
     /\ UNCHANGED <<payeur, vola, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
 
-VolaReleve(r) ==                         \* H-VOLA-1 : relevé tardif
-    /\ payeur[r] # Aucun /\ vola[r] = "ABSENT"
-    /\ vola' = [vola EXCEPT ![r] = "PENDING"]
-    /\ UNCHANGED <<payeur, declT, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
-
-VolaStatut(r) ==                         \* H-VOLA-3 : statuts non monotones
-    /\ \/ vola[r] = "PENDING" /\ vola' = [vola EXCEPT ![r] = "SUCCEEDED"]
-       \/ vola[r] = "PENDING" /\ vola' = [vola EXCEPT ![r] = "FAILED"]
-       \/ vola[r] = "FAILED"  /\ vola' = [vola EXCEPT ![r] = "SUCCEEDED"]
-    /\ UNCHANGED <<payeur, declT, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
+\* H-VOLA-1 et H-VOLA-3 : vérification asynchrone auprès d'Orange. FAILED signifie
+\* « pas encore retrouvé » : possible même si le paiement existe, ou n'existe pas.
+VolaStatut(r) ==
+    /\ \/ vola[r] = "VERIFYING" /\ vola' = [vola EXCEPT ![r] = "FAILED"]
+       \/ vola[r] \in {"VERIFYING", "FAILED"} /\ payeur[r] # Aucun
+          /\ vola' = [vola EXCEPT ![r] = "SUCCEEDED"]
+    /\ UNCHANGED <<payeur, premier, declT, credits, traite, rejets, definitifs, pc, cur, obs, temps>>
 
 Tic ==
     /\ temps < MaxTime
     /\ temps' = temps + 1
-    /\ UNCHANGED <<payeur, vola, declT, credits, traite, rejets, definitifs, pc, cur, obs>>
+    /\ UNCHANGED <<payeur, vola, premier, declT, credits, traite, rejets, definitifs, pc, cur, obs>>
 
 (* ---------------- Lambda de synchronisation (une par Worker) ----------- *)
 
-\* Lecture : F16 — seule une référence DÉCLARÉE est envoyée à Vola.
+\* Seule la première déclaration d'une référence est transmise à Vola
+\* (decision_sync.premieres_declarations).
+Transmise(d) == SansOrdre \/ premier[d[2]] = d[1]
+
+\* Lecture : F16 — seule une référence DÉCLARÉE est envoyée à Vola. Si Vola ne la
+\* connaît pas (ABSENT), elle y est enregistrée et la réponse est VERIFYING.
 Lire(w, d) ==
     /\ pc[w] = "libre"
     /\ declT[d] >= 0 /\ ~Fini(d)
     /\ cur' = [cur EXCEPT ![w] = d]
-    /\ obs' = [obs EXCEPT ![w] = vola[d[2]]]
+    /\ vola' = IF Transmise(d) /\ vola[d[2]] = "ABSENT" THEN [vola EXCEPT ![d[2]] = "VERIFYING"] ELSE vola
+    /\ obs' = [obs EXCEPT ![w] = IF Transmise(d) THEN vola'[d[2]] ELSE "ABSENT"]
     /\ pc' = [pc EXCEPT ![w] = "lu"]
-    /\ UNCHANGED <<payeur, vola, declT, credits, traite, rejets, definitifs, temps>>
+    /\ UNCHANGED <<payeur, premier, declT, credits, traite, rejets, definitifs, temps>>
 
-PayeurOK(d) == SansVerifPayeur \/ payeur[d[2]] = d[1]
-
-\* Décision. Version corrigée : une seule transaction, sous le verrou de la
-\* chaîne et l'index unique sur la référence créditée : on RE-vérifie
-\* qu'aucun crédit n'existe pour la référence au moment d'écrire.
+\* Décision (decision_sync.decider). Version corrigée : une seule transaction, sous
+\* le verrou de la chaîne et l'index unique sur la référence créditée : on
+\* RE-vérifie qu'aucun crédit n'existe pour la référence au moment d'écrire.
 Decider(w) ==
     LET d == cur[w]
         succes == obs[w] = "SUCCEEDED"
         delai == temps - declT[d] >= Timeout IN
     /\ pc[w] = "lu"
     /\ IF MarquageSepare THEN
-          IF succes /\ PayeurOK(d)
+          IF succes
           THEN /\ credits' = Append(credits, d)
                /\ pc' = [pc EXCEPT ![w] = "a_marquer"]
                /\ UNCHANGED <<rejets, definitifs>>
           ELSE /\ pc' = [pc EXCEPT ![w] = "libre"]
-               /\ credits' = credits
-               /\ rejets' = IF succes \/ delai THEN rejets \cup {d} ELSE rejets
-               /\ definitifs' = IF succes THEN definitifs \cup {d} ELSE definitifs
+               /\ rejets' = IF delai THEN rejets \cup {d} ELSE rejets
+               /\ UNCHANGED <<credits, definitifs>>
        ELSE
           /\ pc' = [pc EXCEPT ![w] = "libre"]
-          /\ IF succes /\ PayeurOK(d) /\ d[2] \notin RefsCreditees
+          /\ IF d \in CreditSet                       \* Terminer : déjà créditée par elle-même
+             THEN UNCHANGED <<credits, rejets, definitifs>>
+             ELSE IF d[2] \in RefsCreditees           \* deja_creditee : rejet définitif
+             THEN /\ definitifs' = definitifs \cup {d}
+                  /\ rejets' = rejets \cup {d}
+                  /\ credits' = credits
+             ELSE IF succes
              THEN credits' = Append(credits, d) /\ UNCHANGED <<rejets, definitifs>>
-             ELSE /\ credits' = credits
-                  \* succès mais payeur différent ou référence déjà créditée : définitif
-                  /\ definitifs' = IF succes THEN definitifs \cup {d} ELSE definitifs
-                  \* délai dépassé sans succès : rejet PROVISOIRE (on continue à relire)
-                  /\ rejets' = IF succes \/ delai THEN rejets \cup {d} ELSE rejets
-    /\ UNCHANGED <<payeur, vola, declT, traite, cur, obs, temps>>
+             ELSE \* délai dépassé sans succès : rejet PROVISOIRE (on continue à relire)
+                  /\ rejets' = IF delai THEN rejets \cup {d} ELSE rejets
+                  /\ UNCHANGED <<credits, definitifs>>
+    /\ UNCHANGED <<payeur, vola, premier, declT, traite, cur, obs, temps>>
 
 Marquer(w) ==
     /\ pc[w] = "a_marquer"
     /\ traite' = traite \cup {cur[w]}
     /\ pc' = [pc EXCEPT ![w] = "libre"]
-    /\ UNCHANGED <<payeur, vola, declT, credits, rejets, definitifs, cur, obs, temps>>
+    /\ UNCHANGED <<payeur, vola, premier, declT, credits, rejets, definitifs, cur, obs, temps>>
 
 \* H-AWS-1 : la Lambda est tuée ; son état local est perdu, la base est intacte.
 Panne(w) ==
     /\ pc[w] \in {"lu", "a_marquer"}
     /\ pc' = [pc EXCEPT ![w] = "libre"]
-    /\ UNCHANGED <<payeur, vola, declT, credits, traite, rejets, definitifs, cur, obs, temps>>
+    /\ UNCHANGED <<payeur, vola, premier, declT, credits, traite, rejets, definitifs, cur, obs, temps>>
 
 Next ==
     \/ \E m \in Membres, r \in Refs : Payer(m, r) \/ Declarer(m, r)
-    \/ \E r \in Refs : VolaReleve(r) \/ VolaStatut(r)
+    \/ \E r \in Refs : VolaStatut(r)
     \/ \E w \in Workers : \/ \E d \in Decls : Lire(w, d)
                           \/ Decider(w) \/ Marquer(w) \/ Panne(w)
     \/ Tic
@@ -194,7 +206,12 @@ PasDeDoubleCredit ==                                                   \* F5
 Correspondance ==                                                      \* F7
     \A i \in 1..Len(credits) :
         LET m == credits[i][1]  r == credits[i][2] IN
-        payeur[r] = m /\ declT[<<m, r>>] >= 0
+        payeur[r] # Aucun /\ premier[r] = m /\ declT[<<m, r>>] >= 0
+
+\* La F7 d'origine. Elle N'EST PAS garantie : un membre qui déclare en premier la
+\* référence d'un autre est crédité. Risque accepté (docs/03-menaces.md).
+CorrespondanceForte ==
+    \A i \in 1..Len(credits) : payeur[credits[i][2]] = credits[i][1]
 
 ContratVola ==                                                         \* F16
     \A w \in Workers : pc[w] # "libre" => declT[cur[w]] >= 0
@@ -202,11 +219,11 @@ ContratVola ==                                                         \* F16
 Vivacite ==                                                            \* F6
     \A d \in Decls : (declT[d] >= 0) ~> (d \in CreditSet \/ d \in rejets)
 
-\* « L'argent des membres ne doit jamais être perdu » : un paiement réussi,
-\* déclaré par celui qui l'a fait, finit toujours crédité (à lui).
+\* « L'argent des membres ne doit jamais être perdu » : un paiement réussi et déclaré
+\* finit toujours crédité... au premier déclarant, pas forcément à celui qui a payé.
 ArgentJamaisPerdu ==
-    \A m \in Membres, r \in Refs :
-        (payeur[r] = m /\ declT[<<m, r>>] >= 0 /\ vola[r] = "SUCCEEDED") ~> (<<m, r>> \in CreditSet)
+    \A r \in Refs :
+        (premier[r] # Aucun /\ vola[r] = "SUCCEEDED") ~> (<<premier[r], r>> \in CreditSet)
 
 Borne == Len(credits) <= 3
 =============================================================================

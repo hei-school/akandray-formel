@@ -10,7 +10,7 @@ Durée estimée : 2 à 3 heures pour l'ensemble, 45 minutes pour la partie ★.
 ## 1. Les exigences et leur classement (15 min) ★
 
 - [docs/00-exigences.md](docs/00-exigences.md) : chaque exigence, sa place dans la grille, et **les 8 choix faits sur des points ambigus**. Ces choix sont à valider en premier : une preuve d'une mauvaise règle ne vaut rien.
-- [docs/02-hypotheses.md](docs/02-hypotheses.md) : les axiomes sous lesquels tout est prouvé. Les lignes marquées *(supposé)* sont les plus fragiles, en particulier H-VOLA-6 (l'API de Vola est **inventée**, faute d'accès au dépôt).
+- [docs/02-hypotheses.md](docs/02-hypotheses.md) : les axiomes sous lesquels tout est prouvé. Les lignes marquées *(supposé)* sont les plus fragiles, en particulier H-VOLA-7 (l'heure de paiement rapportée par Vola est peut-être décalée de 3 h) et H-VOLA-8.
 
 ## 2. La spécification (20 min) ★
 
@@ -33,7 +33,7 @@ Durée estimée : 2 à 3 heures pour l'ensemble, 45 minutes pour la partie ★.
 | [src/akandray/lambdas/sync_vola.py](src/akandray/lambdas/sync_vola.py) + [src/akandray/core/decision_sync.py](src/akandray/core/decision_sync.py) | le code fait bien « lire hors verrou, puis décider dans une seule transaction », comme l'action `Decider` du modèle. **C'est l'écart entre modèle et code** : il est couvert par des tests, pas par une preuve |
 | [tests/integration/test_concurrence.py](tests/integration/test_concurrence.py) | 16 Lambdas concurrentes sur le vrai PostgreSQL : un seul crédit |
 
-Portée du modèle : 2 membres, 1 référence (vivacité) ; 2 Lambdas concurrentes (sûreté). Deux variantes bogguées **doivent** échouer, et échouent.
+Portée du modèle : 2 membres, 1 référence (vivacité) ; 2 Lambdas concurrentes (sûreté). Deux variantes bogguées **doivent** échouer, et échouent. Une troisième configuration (`sans_payeur`) montre que la F7 d'origine est **fausse** : ★ un membre peut se faire créditer le paiement d'un autre s'il le déclare avant lui ([docs/03-menaces.md](docs/03-menaces.md), limite 3).
 
 ### Équivalence prouvée par exhaustion : les droits d'accès ★
 | Lire | Pour vérifier que… |
@@ -55,7 +55,7 @@ La politique de production ([src/akandray/authz/policies.cedar](src/akandray/aut
 - [db/tests/02_falsification_admin.sql](db/tests/02_falsification_admin.sql) : un administrateur réécrit l'historique, y compris toutes les empreintes ; seule l'ancre S3 le trahit.
 
 ### Tests et fuzzing : le lecteur Vola
-- [tests/unit/test_vola.py](tests/unit/test_vola.py) (F18) et [fuzz/fuzz_vola.py](fuzz/fuzz_vola.py) : 200 000 entrées, aucun crash. **Mais** le lecteur suit une API supposée (H-VOLA-6).
+- [tests/unit/test_vola.py](tests/unit/test_vola.py) (F18) et [fuzz/fuzz_vola.py](fuzz/fuzz_vola.py) : aucun crash. Le lecteur suit un extrait de la vraie API ([docs/vola-api.yml](docs/vola-api.yml)), mais n'a jamais parlé au vrai serveur.
 
 ### Exemples et revue humaine : à relire vous-même
 - `.venv/bin/python -m pytest -s tests/unit/test_messages.py::test_exemples_pour_revue_humaine` affiche tous les SMS en malgache et en français. **Le malgache n'a été relu par personne.**
@@ -63,25 +63,26 @@ La politique de production ([src/akandray/authz/policies.cedar](src/akandray/aut
 
 ## 4. Ce que l'agent a raté, et ce qui ne marche pas (15 min) ★
 
-- [docs/04-rapport.md](docs/04-rapport.md) : 17 erreurs de l'agent et l'outil qui a attrapé chacune, puis **ce qui n'a pas pu être fait** (ProVerif non exécuté, outils Cedar SMT et IAM Access Analyzer indisponibles, objectif de latence faux en parallèle sur LocalStack, API Vola supposée).
+- [docs/04-rapport.md](docs/04-rapport.md) : 17 erreurs de l'agent et l'outil qui a attrapé chacune, puis **ce qui n'a pas pu être fait** (ProVerif non exécuté, outils Cedar SMT et IAM Access Analyzer indisponibles, objectif de latence faux en parallèle sur LocalStack).
 
-## Résumé des résultats (29 nov. 2026)
+## Résumé des résultats (29 nov. 2026 ; lignes marquées † refaites le 1er janv. 2027 avec la vraie API de Vola)
 
 | Vérification | Résultat |
 |---|---|
 | Dafny 4.11 : F1–F5 | 63/63 obligations, 0 hypothèse contradictoire |
 | Dafny : spécification vide de sens | signalée (attendu) |
-| Tests de propriétés et exemples | 108 réussis |
-| TLC : sûreté (2 Lambdas concurrentes, pannes) | aucune erreur, 46 961 états |
-| TLC : vivacité + argent jamais perdu | aucune erreur (1 référence) |
-| TLC : double crédit / vol de référence réintroduits | trouvés (attendu) |
+| Tests de propriétés et exemples † | 130 réussis |
+| TLC : sûreté (2 Lambdas concurrentes, pannes) † | aucune erreur, 24 952 états |
+| TLC : vivacité + argent jamais perdu † | aucune erreur (1 référence) |
+| TLC : double crédit / crédit au second déclarant réintroduits † | trouvés (attendu) |
+| TLC : F7 forte (« seul le payeur est crédité ») † | **fausse**, risque accepté |
 | Cedar : production ≡ référence ≡ φ | équivalent sur 934 requêtes abstraites ; 7 élargissements rejetés |
 | pgTAP | 36/36 |
 | Concurrence réelle (PostgreSQL + PgBouncer) | 4/4 |
 | `scripts/verify.sh --complet` | toutes les étapes OK sauf ProVerif (non exécuté) |
 | Bout en bout LocalStack 4.14.0 (sans compte) | réussi : 5 mois, retard, régularisation, vol de référence, Lambda tuée, non-membre, administrateur |
-| Formules sur la trace réelle (F1 F2 F3 F5 F7 F13 F16) | vraies (584 événements) |
-| Fuzzing Atheris | 200 000 entrées, 0 crash |
+| Formules sur la trace réelle (F1 F2 F3 F5 F7 F13 F16) † | vraies, sur une base neuve (la pile de test est éphémère) |
+| Fuzzing Atheris † | 50 000 entrées, 0 crash |
 | Mutation : tests libres / tests des formules | 43,8 % / 71,2 % (mesure refaite en séance 2, mutmut corrigé) ; `decision_sync` : 100 % des mutants non équivalents |
 | SLO F17 (p99 ≤ 300 ms) | vrai à 1 requête à la fois, **faux** à 2 |
 | ProVerif | **non exécuté** (installation impossible ici) |

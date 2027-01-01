@@ -1,7 +1,9 @@
 """Lambda « sync_vola » : interroge Vola chaque heure et crédite les cotisations confirmées.
 
 Conception vérifiée par TLC (models/tla/VolaSync.tla, variante corrigée) :
-  Lire   : HORS transaction, on interroge Vola sur une référence DÉCLARÉE (F16) ;
+  Lire   : HORS transaction, on interroge Vola sur une référence DÉCLARÉE (F16),
+           et on l'y enregistre si Vola ne la connaît pas. Seule la PREMIÈRE
+           déclaration d'une référence est transmise (F7 faible) ;
            la réponse peut être périmée quand on l'applique : c'est prévu.
   Decider: UNE transaction : verrou de la chaîne, relecture de l'état, re-vérification
            qu'aucun crédit n'existe pour la référence (toutes tontines), décision
@@ -16,34 +18,51 @@ contenir {"panne": "avant_commit" | "apres_commit"}.
 from __future__ import annotations
 
 import os
+from urllib.parse import urlencode
 
 from ..core import tontine as T
-from ..core.vola import Inconnue, VolaIndisponible, VolaInvalide, lire_reponse_vola
+from ..core.decision_sync import premieres_declarations
+from ..core.vola import PSP, Inconnue, VolaIndisponible, VolaInvalide, lire_reponse_vola
 from ..infra import db
-from ..infra.config import http_get, journaliser, maintenant, secret
+from ..infra.config import http_requete, journaliser, maintenant, secret
 
 
 class PanneSimulee(Exception):
     pass
 
 
-def interroger_vola(reference: str):
+def interroger_vola(reference: str, email: str):
+    """Lit le paiement ; s'il n'existe pas, l'enregistre, et Vola le vérifiera de façon asynchrone.
+
+    Si la référence est déjà prise par un autre email, GET répond 404 puis POST une
+    erreur : VolaIndisponible, donc on attend, sans effet sur le registre.
+    """
     conf = secret("SECRET_VOLA")
-    code, corps = http_get(f"{conf['url']}/v1/transactions/{reference}", {"X-Api-Key": conf["cle"]})
-    return lire_reponse_vola(code, corps, reference, os.environ["NUMERO_AKANDRAY"])
+    # L'API impose la clé dans l'URL : ne jamais journaliser `url`.
+    url = f"{conf['url']}/payment?" + urlencode({"apiKey": conf["cle"], "payerEmail": email, "pspType": PSP,
+                                                 "pspPaymentId": reference})
+    obs = lire_reponse_vola(*http_requete("GET", url), reference, email)
+    if isinstance(obs, Inconnue):
+        obs = lire_reponse_vola(*http_requete("POST", url), reference, email)
+    return obs
 
 
-def traiter(chaine: str, declaration_id: str, reference: str, now: int, panne: str | None) -> str:
+def traiter(chaine: str, declaration_id: str, reference: str, now: int, panne: str | None,
+            premiere: bool = True) -> str:
     # --- Lire (hors verrou) ---
+    with db.transaction() as depot:
+        membre = T.etat_depuis_evenements(depot.evenements(chaine)).declarations[declaration_id].membre
+        email = depot.personne(membre)["email"]
     try:
-        obs = interroger_vola(reference)
+        obs = interroger_vola(reference, email) if premiere else None
     except VolaIndisponible:
         obs = None
     except VolaInvalide as e:
         journaliser(type="vola_invalide", reference=reference, erreur=str(e))
         obs = None    # F18 : réponse invalide => aucun effet sur le registre
     journaliser(type="observation", reference=reference, declaration_id=declaration_id,
-                statut=getattr(obs, "statut", "INCONNUE" if isinstance(obs, Inconnue) else "INDISPONIBLE"))
+                statut=getattr(obs, "statut", "INCONNUE" if isinstance(obs, Inconnue) else
+                               "INDISPONIBLE" if premiere else "NON_DEMANDE"))
     # --- Decider (atomique) ---
     with db.transaction() as depot:
         depot.verrouiller(chaine)
@@ -53,8 +72,7 @@ def traiter(chaine: str, declaration_id: str, reference: str, now: int, panne: s
             return "deja_finalisee"
         credite = depot.declaration_creditee_pour(reference)
         existant = None if credite is None else ("cette_declaration" if credite == declaration_id else "autre")
-        tel = depot.personne(decl.membre)["telephone"]
-        r = T.observer_vola(e, declaration_id, obs, tel, existant, now)
+        r = T.observer_vola(e, declaration_id, obs, email, existant, now)
         for type_, d in r.evenements:
             depot.ajouter(chaine, type_, d)
             journaliser(type=type_, chaine=chaine, reference=reference, declaration_id=declaration_id,
@@ -76,10 +94,11 @@ def handler(evenement, contexte):
     panne = evenement.get("panne") if os.environ.get("HORLOGE_SIMULEE") == "1" else None
     with db.transaction() as depot:
         en_cours = depot.declarations_en_cours()
+    premieres = premieres_declarations(en_cours)
     bilan = {}
     for chaine, did, ref in en_cours:
         try:
-            bilan[did] = traiter(chaine, did, ref, now, panne)
+            bilan[did] = traiter(chaine, did, ref, now, panne, did in premieres)
         except PanneSimulee:
             bilan[did] = "panne_avant_commit"
         except Exception as e:   # une déclaration en erreur ne bloque pas les autres

@@ -38,7 +38,6 @@ CONSTRUCTION = os.path.join(RACINE, ".construction")
 LOCAL = os.path.join(RACINE, ".local")
 REGION = "us-east-1"
 COMPTE = "000000000000"
-NUMERO_AKANDRAY = "+261320000001"
 DRAND_GENESE, DRAND_PERIODE = 1692803367, 3
 DEPENDANCES = [l.strip() for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "requirements-lambda.txt")) if l.strip()]
 
@@ -48,7 +47,7 @@ LAMBDAS = {
     "authz": ("authz", 512, 15, {"SECRET_JWT_PUBLIC": "akandray/jwt-public"}),
     "api": ("api", 512, 30, {"AUTHZ_FONCTION": "akandray-authz", "SECRET_PSEUDONYMES": "akandray/pseudonymes",
                              "BUCKET_ANCRES": "akandray-ancres"}),
-    "sync_vola": ("sync_vola", 512, 300, {"SECRET_VOLA": "akandray/vola", "NUMERO_AKANDRAY": NUMERO_AKANDRAY}),
+    "sync_vola": ("sync_vola", 512, 300, {"SECRET_VOLA": "akandray/vola"}),
     "versement": ("versement", 512, 300, {"DRAND_URL": "http://fake-services:8080/drand",
                                           "DRAND_GENESE": str(DRAND_GENESE), "DRAND_PERIODE": str(DRAND_PERIODE)}),
     "notifications": ("notifications", 256, 120, {"EMAIL_EXPEDITEUR": "notifications@akandray.local"}),

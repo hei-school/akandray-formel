@@ -29,11 +29,12 @@ echo "== Partie II : conception et règles d'accès"
 etape "TLC : sûreté F5 F7 F16, 2 Lambdas concurrentes + pannes"   tlc corrige_surete
 etape "TLC : vivacité F6 et « argent jamais perdu »"            tlc corrige
 etape "TLC : le double crédit (bogue réintroduit) est trouvé"   tlc_viole double_credit PasDeDoubleCredit
-etape "TLC : le vol de référence (bogue réintroduit) est trouvé" tlc_viole sans_payeur Correspondance
+etape "TLC : crédit au second déclarant (bogue réintroduit)"    tlc_viole sans_ordre Correspondance
+etape "TLC : F7 forte fausse, limite connue de l'API Vola"       tlc_viole sans_payeur CorrespondanceForte
 etape "Cedar : production ≡ référence ≡ φ (exhaustion)"         $PY models/cedar/equivalence.py
 doit_echouer "Cedar : un élargissement de droit est rejeté"     $PY models/cedar/equivalence.py models/cedar/elargissement_exemple.cedar
 if command -v proverif >/dev/null; then
-  etape "ProVerif : correspondance F7 (corrigé) = true"         sh -c "proverif models/proverif/declaration_corrige.pv | grep -q 'is true'"
+  etape "ProVerif : F7 forte, si Vola donnait le payeur"       sh -c "proverif models/proverif/declaration_corrige.pv | grep -q 'is true'"
   etape "ProVerif : attaque trouvée sur la version vulnérable"  sh -c "proverif models/proverif/declaration_vulnerable.pv | grep -q 'is false'"
 else
   echo "ProVerif                                                      NON EXÉCUTÉ (proverif absent du PATH)"

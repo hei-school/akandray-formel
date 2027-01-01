@@ -9,30 +9,30 @@ import json
 from akandray.core.decision_sync import Attendre, Crediter, decider
 from akandray.core.vola import TransactionVola, lire_reponse_vola
 
-AKA = "+261320000001"
-OK = {"reference": "MP261129.0001", "status": "SUCCEEDED", "amount": 10000, "currency": "MGA",
-      "payer_msisdn": "0321234567", "payee_msisdn": AKA, "transaction_date": "2026-11-29T10:00:00+03:00",
-      "updated_at": "2026-11-29T10:05:00+03:00"}
+MOI = "soa@exemple.mg"
+OK = {"id": "1", "pspPayment": {"pspType": "ORANGE_MONEY", "id": "MP261129.0001", "amount": 10000,
+                                "creationInstant": "2026-11-29T07:00:00Z"},
+      "payer": {"email": MOI}, "verificationStatus": "SUCCEEDED"}
 
 
 def test_lecture_reponse_normale():
-    t = lire_reponse_vola(200, json.dumps(OK).encode(), "MP261129.0001", AKA)
+    t = lire_reponse_vola(200, json.dumps(OK).encode(), "MP261129.0001", MOI)
     assert t.statut == "SUCCEEDED" and t.montant == 10000
 
 
 def test_lecture_json_casse():
     try:
-        lire_reponse_vola(200, b"{", "MP261129.0001", AKA)
+        lire_reponse_vola(200, b"{", "MP261129.0001", MOI)
         assert False
     except ValueError:
         pass
 
 
 def test_decision_credit():
-    obs = TransactionVola("MP261129.0001", "SUCCEEDED", 10000, "+261321234567", AKA, 0, 0)
-    assert decider(0, obs, "+261321234567", None, False) == Crediter(10000, 0)
+    obs = TransactionVola("MP261129.0001", "SUCCEEDED", 10000, MOI, 0, 0)
+    assert decider(0, obs, MOI, None, False) == Crediter(10000, 0)
 
 
 def test_decision_attente():
-    obs = TransactionVola("MP261129.0001", "PENDING", 10000, "+261321234567", AKA, 0, 0)
-    assert decider(0, obs, "+261321234567", None, False) == Attendre()
+    obs = TransactionVola("MP261129.0001", "VERIFYING", 10000, MOI, 0, 0)
+    assert decider(0, obs, MOI, None, False) == Attendre()
