@@ -23,11 +23,13 @@ Limites réglables d'une tontine, à définir avant `make deployer` :
 | Variable d'environnement | Sens | Par défaut |
 |---|---|---|
 | `PREMIERE_ECHEANCE_MIN_JOURS` | première échéance au plus tôt : nombre de jours après aujourd'hui (1 à 90) | 14 |
-| `PREMIERE_ECHEANCE_MAX_MOIS` | première échéance au plus tard : nombre de mois après aujourd'hui (1 à 4) | 3 |
 | `NB_MEMBRES_MIN` | nombre minimal de membres (2 à 20) | 3 |
 | `NB_MEMBRES_MAX` | nombre maximal de membres (2 à 20) | 10 |
 
-Le nombre de membres fixe aussi les frais (N %) et la durée (N mois) : 20 membres = 20 % de frais.
+Le nombre de membres fixe aussi les frais (N %) : 20 membres = 20 % de frais.
+
+La durée entre deux échéances est choisie par le trésorier à la création : de 3 à 30 jours, ou tous les
+mois à la même date. La première échéance tombe au plus tard une durée après la date la plus proche possible.
 
 LocalStack est épinglé sur **4.14.0**, dernière version avant les versions 2026.x qui
 exigent un compte. Les scripts forcent `http://localhost:4566` et des identifiants factices

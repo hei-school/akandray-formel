@@ -31,7 +31,8 @@ def test_chaque_refus_a_une_raison(langue):
 def test_les_limites_affichees_sont_celles_du_code(langue):
     m = messages(langue)
     cles = {c: set(re.findall(r"\{(\w+)\}", texte)) for c, texte in m.items()}
-    assert cles["echeance_invalide"] == {"min_jours", "max_mois"} and cles["admissions_closes"] == {"min_jours"}
+    assert cles["echeance_invalide"] == {"min_jours", "au_plus_tot", "au_plus_tard"} and cles["admissions_closes"] == {"min_jours"}
+    assert cles["duree_invalide"] == {"min_duree", "max_duree"}
     assert cles["nb_membres_invalide"] == {"min_membres", "max_membres"}
     for code, attendues in cles.items():
         assert attendues <= limites(code).keys()   # chaque valeur citée est bien envoyée par l'API

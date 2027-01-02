@@ -233,7 +233,7 @@ def deployer_web(api_id: str):
     base = f"{ENDPOINT}/restapis/{api_id}/prod/_user_request_"
     s3.put_object(Bucket="akandray-web", Key="config.js", Body=(
         f"window.AKANDRAY_API = {json.dumps(base)};\n"
-        f"window.AKANDRAY_LIMITES = {json.dumps({'min_membres': REGLAGES['NB_MEMBRES_MIN'], 'max_membres': REGLAGES['NB_MEMBRES_MAX']})};"
+        f"window.AKANDRAY_LIMITES = {json.dumps({'min_jours': REGLAGES['PREMIERE_ECHEANCE_MIN_JOURS'], 'min_membres': REGLAGES['NB_MEMBRES_MIN'], 'max_membres': REGLAGES['NB_MEMBRES_MAX']})};"
         ).encode(),
                   ContentType="application/javascript", CacheControl=frais)
     types = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",

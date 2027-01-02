@@ -129,8 +129,10 @@ H-BAL-1/2 sur la balise publique (drand). Ce qui est prouvé : le choix est une
 ## F9 — Calendrier
 
 ```
-échéance(T,1) = première(T) ;  ∀k. échéance(T,k) = ajouter_mois(première(T), k−1)
-∀k. 28 ≤ échéance(T,k+1) − échéance(T,k) ≤ 31 jours
+échéance(T,1) = première(T) ;  durée(T) ∈ {3..30 jours} ∪ {mois}, définitive
+durée(T) = mois    → ∀k. échéance(T,k) = ajouter_mois(première(T), k−1)     (anniversaire mensuel, 28 à 31 jours)
+durée(T) = d jours → ∀k. échéance(T,k) = première(T) + d·(k−1) jours
+création(T) + Δ ≤ première(T) ≤ création(T) + Δ + durée(T)
 ```
 - **Vérifié par** : tests de propriétés ([tests/unit/test_calendrier.py](../tests/unit/test_calendrier.py)).
 
@@ -201,9 +203,8 @@ F15b — délai avant le premier tirage (bug B3, ajoutée en séance 2) :
 ∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ          Δ = 14 jours
 ```
 - **Δ = 14 jours est un choix humain, fait manuellement** : aucun outil ne peut le fixer, il dépend du client.
-- **Réglage** : variables d'environnement au déploiement, `PREMIERE_ECHEANCE_MIN_JOURS` (Δ, 14 par défaut, de 1 à 90)
-  et `PREMIERE_ECHEANCE_MAX_MOIS` (date la plus lointaine, 3 par défaut, de 1 à 4). Une valeur incorrecte arrête le déploiement.
-  Changer Δ s'applique aussi aux tontines encore en attente de membres. Les tests portent sur 14 et 3.
+- **Réglage** : variable d'environnement au déploiement, `PREMIERE_ECHEANCE_MIN_JOURS` (Δ, 14 par défaut, de 1 à 90). Une valeur incorrecte arrête le déploiement.
+  Changer Δ s'applique aussi aux tontines encore en attente de membres. Les tests portent sur 14.
 - **Traduction** : `DELAI_DEMARRAGE` ; refus `admissions_closes` dans `admettre` et `repondre_invitation` (B4), `echeance_invalide` à la création,
   expiration dès `échéance(T,1) − Δ` ([src/akandray/core/tontine.py](../src/akandray/core/tontine.py)).
 - **Vérifié par** : scénario B3 ([seance-2/corrige/akandray.feature](../seance-2/corrige/akandray.feature)).

@@ -16,7 +16,7 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 from . import calendrier, tirage
 from .decision_sync import Attendre, Crediter, Rejeter, Terminer, decider
@@ -33,7 +33,7 @@ JOUR = 86400
 # Aucun outil, aucune preuve, aucun agent ne peut fixer cette valeur : c'est une décision
 # dépendante de l'humain (human-dependent), comme le ton des SMS ou la sanction d'un impayé.
 # La changer, c'est changer la spécification : la faire valider par le client.
-# Elle se règle au déploiement, par variable d'environnement, comme la date la plus lointaine.
+# Elle se règle au déploiement, par variable d'environnement.
 # Une valeur incorrecte arrête tout au chargement : jamais de repli silencieux sur la valeur d'usine.
 # Minimum 1 jour : avec 0, le bug B3 reviendrait.
 # ---------------------------------------------------------------------------
@@ -45,21 +45,18 @@ def limite_reglable(nom: str, defaut: int, mini: int, maxi: int) -> int:
 
 
 ECHEANCE_MIN_JOURS = limite_reglable("PREMIERE_ECHEANCE_MIN_JOURS", 14, 1, 90)
-ECHEANCE_MAX_MOIS = limite_reglable("PREMIERE_ECHEANCE_MAX_MOIS", 3, 1, 4)
-if ECHEANCE_MIN_JOURS > 28 * ECHEANCE_MAX_MOIS:   # un mois compte au moins 28 jours
-    raise ValueError(f"PREMIERE_ECHEANCE_MIN_JOURS ({ECHEANCE_MIN_JOURS} jours) dépasse "
-                     f"PREMIERE_ECHEANCE_MAX_MOIS ({ECHEANCE_MAX_MOIS} mois) : aucune date ne serait acceptée")
 DELAI_DEMARRAGE = ECHEANCE_MIN_JOURS * JOUR
 
 # Nombre de membres N, réglable DANS le domaine prouvé 2..20 (ValidN, Akandray.dfy).
-# Attention : N est aussi le pourcentage de frais (F3) et la durée en mois. Ne vaut qu'à la création.
+# Attention : N est aussi le pourcentage de frais (F3), quelle que soit la durée
+# entre deux échéances (choix humain, docs/00-exigences.md). Ne vaut qu'à la création.
 NB_MEMBRES_MIN = limite_reglable("NB_MEMBRES_MIN", 3, 2, 20)
 NB_MEMBRES_MAX = limite_reglable("NB_MEMBRES_MAX", 10, 2, 20)
 if NB_MEMBRES_MIN > NB_MEMBRES_MAX:
     raise ValueError(f"NB_MEMBRES_MIN ({NB_MEMBRES_MIN}) dépasse NB_MEMBRES_MAX ({NB_MEMBRES_MAX})")
 
 # Valeurs en vigueur, sous le nom de leur variable : recopiées telles quelles au déploiement.
-REGLAGES = {"PREMIERE_ECHEANCE_MIN_JOURS": ECHEANCE_MIN_JOURS, "PREMIERE_ECHEANCE_MAX_MOIS": ECHEANCE_MAX_MOIS,
+REGLAGES = {"PREMIERE_ECHEANCE_MIN_JOURS": ECHEANCE_MIN_JOURS,
             "NB_MEMBRES_MIN": NB_MEMBRES_MIN, "NB_MEMBRES_MAX": NB_MEMBRES_MAX}
 
 MONTANT_MIN_PLANCHER = 100
@@ -129,6 +126,7 @@ class EtatTontine:
     nb_membres: int
     tresorier: str
     cree_le: int
+    duree_echeance: int | str = calendrier.MOIS      # jours entre deux échéances, ou « mois »
     invitations: dict[str, Invitation] = field(default_factory=dict)
     membres: list[str] = field(default_factory=list)
     statut: str = "en_attente"   # en_attente | active | terminee | expiree
@@ -144,7 +142,7 @@ class EtatTontine:
     remboursements_executes: dict[str, str] = field(default_factory=dict)
 
     def echeances(self) -> list[date]:
-        return calendrier.echeances(self.premiere_echeance, self.nb_membres)
+        return calendrier.echeances(self.premiere_echeance, self.nb_membres, self.duree_echeance)
 
     def limite(self, tour: int) -> int:
         # Précondition explicite : sans elle, limite(0) lisait echeances()[-1] (valide en Python)
@@ -167,7 +165,8 @@ def etat_depuis_evenements(evenements: list[tuple[str, dict]]) -> EtatTontine:
         raise ValueError("une chaîne de tontine commence par sa création")
     _, c = evenements[0]
     e = EtatTontine(c["tontine_id"], c["nom"], c["montant_min"], date.fromisoformat(c["premiere_echeance"]),
-                    c["nb_membres"], c["tresorier"], c["at"])
+                    c["nb_membres"], c["tresorier"], c["at"],
+                    c.get("duree_echeance", calendrier.MOIS))   # absente des anciennes tontines : mensuelles
     for i in c["invitations"]:
         e.invitations[i] = Invitation(i)
     for type_, d in evenements[1:]:
@@ -254,20 +253,26 @@ def valider_nom(nom: str) -> str:
 # Commandes
 # --------------------------------------------------------------------------
 
+def dates_possibles(aujourd_hui: date, duree: int | str) -> tuple[date, date]:
+    """Première échéance : Δ jours au plus tôt (B3), puis au plus une durée d'attente en plus."""
+    au_plus_tot = aujourd_hui + timedelta(days=ECHEANCE_MIN_JOURS)
+    return au_plus_tot, calendrier.ajouter_durees(au_plus_tot, duree, 1)
+
+
 def creer_tontine(tontine_id: str, tresorier: str, contacts_tresorier: set[str], nom: str, montant_min: int,
                   premiere_echeance: date, nb_membres: int, invitations: list[tuple[str, str]],
-                  maintenant: int) -> tuple[Resultat, dict[str, str]]:
+                  maintenant: int, duree_echeance: int | str = calendrier.MOIS) -> tuple[Resultat, dict[str, str]]:
     """Renvoie le résultat et la table invitation_id -> contact normalisé (données personnelles)."""
     nom = valider_nom(nom)
     if type(montant_min) is not int or not (MONTANT_MIN_PLANCHER <= montant_min <= MONTANT_MIN_PLAFOND):
         raise Refus("montant_invalide")
     if type(nb_membres) is not int or not (NB_MEMBRES_MIN <= nb_membres <= NB_MEMBRES_MAX):
         raise Refus("nb_membres_invalide")
-    aujourd_hui = calendrier.date_locale(maintenant)
-    if not (aujourd_hui < premiere_echeance <= calendrier.ajouter_mois(aujourd_hui, ECHEANCE_MAX_MOIS)):
-        raise Refus("echeance_invalide")
-    if maintenant > calendrier.instant_limite(premiere_echeance) - DELAI_DEMARRAGE:
-        raise Refus("echeance_invalide")   # B3 : la tontine ne pourrait jamais démarrer à temps
+    if not calendrier.duree_valide(duree_echeance):
+        raise Refus("duree_invalide")
+    au_plus_tot, au_plus_tard = dates_possibles(calendrier.date_locale(maintenant), duree_echeance)
+    if not (au_plus_tot <= premiere_echeance <= au_plus_tard):
+        raise Refus("echeance_invalide")   # trop tôt, la tontine ne pourrait jamais démarrer à temps (B3)
     if not (nb_membres - 1 <= len(invitations) <= 30):
         raise Refus("invitations_insuffisantes")
     contacts: dict[str, str] = {}
@@ -278,7 +283,8 @@ def creer_tontine(tontine_id: str, tresorier: str, contacts_tresorier: set[str],
         contacts[inv_id] = c
     r = Resultat()
     r.ev("creation", {"tontine_id": tontine_id, "nom": nom, "montant_min": montant_min,
-                      "premiere_echeance": premiere_echeance.isoformat(), "nb_membres": nb_membres,
+                      "premiere_echeance": premiere_echeance.isoformat(),
+                      "duree_echeance": duree_echeance, "nb_membres": nb_membres,
                       "tresorier": tresorier, "invitations": list(contacts), "at": maintenant})
     r.ev("admission", {"invitation_id": None, "membre": tresorier, "rang": 1, "at": maintenant})
     for inv_id in contacts:

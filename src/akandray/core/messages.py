@@ -24,7 +24,7 @@ MODELES = {
         "retard": "Akandray : bonjour {nom}, nous n'avons pas encore reçu votre cotisation pour « {tontine} » "
                   "(échéance du {date}). Cela peut arriver à tout le monde : vous pourrez régulariser avec la "
                   "prochaine cotisation, en ajoutant {manque} Ar. Merci de votre confiance.",
-        "tire_au_sort": "Akandray : bonne nouvelle {nom} ! Vous recevez la cagnotte de « {tontine} » ce mois-ci : "
+        "tire_au_sort": "Akandray : bonne nouvelle {nom} ! Vous recevez la cagnotte de « {tontine} » pour ce tour : "
                         "{net} Ar, envoyés par Orange Money depuis le numéro d'Akandray. Pensez à confirmer la "
                         "réception dans l'application.",
         "invitation": "Akandray : vous êtes invité(e) à rejoindre la tontine « {tontine} » ({nb_membres} membres). "
@@ -44,7 +44,7 @@ MODELES = {
                   "(daty farany {date}). Mety mitranga amin'ny rehetra izany: azonao atao ny manonitra "
                   "miaraka amin'ny anjara manaraka, manampy {manque} Ar. Misaotra amin'ny fitokisanao.",
         "tire_au_sort": "Akandray: Vaovao tsara {nom}! Ianao no mahazo ny vola iombonana amin'ny « {tontine} » "
-                        "amin'ity volana ity: {net} Ar, alefa amin'ny Orange Money avy amin'ny laharan'i Akandray. "
+                        "amin'ity fihodinana ity: {net} Ar, alefa amin'ny Orange Money avy amin'ny laharan'i Akandray. "
                         "Aza adino ny manamarina ny fahazoana ao amin'ny fampiharana.",
         "invitation": "Akandray: Nasaina hiditra ao amin'ny tontine « {tontine} » ({nb_membres} mpikambana) "
                       "ianao. Misoratra anarana amin'ny fampiharana Akandray mba hamaly.",

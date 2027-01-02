@@ -22,7 +22,7 @@ def balise(r):
 
 
 class Monde:
-    def __init__(self, n=5, nb_invites=None, montant_min=10_000):
+    def __init__(self, n=5, nb_invites=None, montant_min=10_000, duree="mois"):
         self.evs: list[tuple[str, dict]] = []
         self.tid = str(uuid.uuid4())
         self.tres = str(uuid.uuid4())
@@ -31,7 +31,8 @@ class Monde:
         self.email = {u: f"membre{i}@exemple.mg" for i, u in enumerate(self.users)}
         invites = [(str(uuid.uuid4()), f"ami{i}@exemple.mg") for i in range((nb_invites or n - 1))]
         r, self.contacts = T.creer_tontine(self.tid, self.tres, {"tres@exemple.mg"}, "Tontine des amis",
-                                           montant_min, date(2026, 12, 15), n, invites, MAINTENANT)
+                                           montant_min, date(2026, 12, 15) if duree == "mois" else date(2026, 11, 17),
+                                           n, invites, MAINTENANT, duree)
         self.appliquer(r)
         self.invites = [i for i, _ in invites]
 
@@ -283,3 +284,33 @@ def test_propriete_cycle_complet_aleatoire(n, montants):
     assert total == sum(v.net + v.frais for v in e.versements)
     for v in e.versements:
         assert v.frais == v.brut * n // 100
+
+
+@pytest.mark.parametrize("duree", [3, 7, 30])
+def test_cycle_complet_a_duree_courte(duree):
+    """F1, F2, F3, F9 quand les échéances se suivent vite : un versement par échéance, jamais avant."""
+    m = Monde(n=4, duree=duree)
+    m.remplir()
+    e = m.etat()
+    assert e.duree_echeance == duree
+    for k in range(1, 5):
+        assert e.limite(k) == e.limite(1) + (k - 1) * duree * T.JOUR
+        for u in m.users:
+            m.payer(u, 10_000, e.limite(k) - 1000)
+        m.echeance(e.limite(k) - 1)
+        assert len(m.etat().versements) == k - 1
+        m.echeance(e.limite(k) + 60)
+    e = m.etat()
+    assert e.statut == "terminee" and Counter(v.beneficiaire for v in e.versements) == Counter(m.users)
+    assert all((v.brut, v.frais) == (40_000, 1_600) for v in e.versements)
+
+
+def test_ancienne_tontine_sans_duree_reste_mensuelle():
+    m = Monde()
+    del m.evs[0][1]["duree_echeance"]
+    assert m.etat().echeances() == calendrier.echeances(date(2026, 12, 15), 5)
+
+
+def test_duree_invalide_refusee():
+    with pytest.raises(T.Refus, match="duree_invalide"):
+        Monde(duree=2)

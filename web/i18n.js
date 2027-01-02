@@ -18,8 +18,10 @@ window.T = {
     chaine_ko: "Tsy mifanaraka ny tantara!", frais: "Sarany", brut: "Vola voaangona", net: "Vola alefa",
     confirmer_reception: "Voaraiko ny vola", flux: "Zava-nitranga rehetra (tsy misy anarana)",
     nom_tontine: "Anaran'ny tontine", montant_min: "Anjara farafahakeliny (Ar)", premiere: "Daty farany voalohany",
+    premiere_aide: "Eo anelanelan'ny {tot} sy {tard}.", duree: "Elanelana eo amin'ny daty farany roa",
+    chaque_mois: "Isam-bolana (daty mitovy)", chaque_n_jours: "Isaky ny {n} andro",
     nb_membres: "Isan'ny mpikambana ({min_membres} hatramin'ny {max_membres})", invites: "Namana asaina (mailaka na laharana, iray isaky ny andalana)",
-    definitif: "Tsy azo ovaina intsony ny anarana, ny vola farafahakeliny ary ny isan'ny mpikambana rehefa voaforona.",
+    definitif: "Tsy azo ovaina intsony ny anarana, ny vola farafahakeliny, ny elanelan'ny daty farany ary ny isan'ny mpikambana rehefa voaforona.",
     retard: "Mbola tsy voaray ny anjaranao amin'ny fihodinana", manque: "azonao onitra miaraka amin'ny manaraka",
     statut_en_attente: "Miandry mpikambana", statut_active: "Mandeha", statut_terminee: "Vita", statut_expiree: "Lany daty",
     admin: "Fitantanana", ordres: "Vola halefa", ref_orange: "Laharan'ny fandefasana Orange",
@@ -43,8 +45,10 @@ window.T = {
     chaine_ko: "L'historique ne correspond pas !", frais: "Frais", brut: "Collecté", net: "Versé",
     confirmer_reception: "J'ai bien reçu l'argent", flux: "Tous les événements (anonymisés)",
     nom_tontine: "Nom de la tontine", montant_min: "Cotisation minimale (Ar)", premiere: "Première date limite",
+    premiere_aide: "Entre le {tot} et le {tard}.", duree: "Durée entre deux dates limites",
+    chaque_mois: "Tous les mois (même date)", chaque_n_jours: "Tous les {n} jours",
     nb_membres: "Nombre de membres ({min_membres} à {max_membres})", invites: "Amis invités (e-mail ou numéro, un par ligne)",
-    definitif: "Le nom, la cotisation minimale et le nombre de membres ne pourront plus être modifiés.",
+    definitif: "Le nom, la cotisation minimale, la durée entre deux dates limites et le nombre de membres ne pourront plus être modifiés.",
     retard: "Votre cotisation n'a pas encore été reçue pour le tour", manque: "à régulariser avec la prochaine",
     statut_en_attente: "En attente de membres", statut_active: "En cours", statut_terminee: "Terminée", statut_expiree: "Expirée",
     admin: "Administration", ordres: "Versements à effectuer", ref_orange: "Référence de l'envoi Orange",
@@ -58,7 +62,8 @@ window.T = {
 // (exhaustivité vérifiée par tests/unit/test_messages_erreur.py).
 window.ERREURS = {
   mg: {
-    echeance_invalide: "Tsy mety ny daty farany voalohany. Tsy maintsy {min_jours} andro farafahakeliny manomboka anio (mba hananan'ny namana fotoana hidirana), ary {max_mois} volana farafahabetsany.",
+    echeance_invalide: "Tsy mety ny daty farany voalohany. Misafidiana daty eo anelanelan'ny {au_plus_tot} sy {au_plus_tard} : {min_jours} andro farafahakeliny no ilaina mba hananan'ny namana fotoana hidirana.",
+    duree_invalide: "Tsy mety ny elanelan'ny daty farany. {min_duree} hatramin'ny {max_duree} andro, na isam-bolana, no ekena.",
     montant_invalide: "Tsy mety ny anjara farafahakeliny. Isa feno eo anelanelan'ny 100 Ar sy 10 000 000 Ar no ekena.",
     nb_membres_invalide: "Tsy mety ny isan'ny mpikambana. {min_membres} hatramin'ny {max_membres} no ekena.",
     invitations_insuffisantes: "Tsy mety ny isan'ny namana asaina. Asao izay ampy hamenoana ny tontine : ny isan'ny mpikambana ahena iray farafahakeliny (efa isaina ianao) ; 30 no farafahabetsany.",
@@ -95,7 +100,8 @@ window.ERREURS = {
     reseau: "Tsy tratra ny mpizara. Jereo ny fifandraisanao amin'ny Internet dia andramo indray."
   },
   fr: {
-    echeance_invalide: "La première date limite ne convient pas. Elle doit être au moins {min_jours} jour(s) après aujourd'hui (pour laisser à vos amis le temps d'entrer) et au plus tard dans {max_mois} mois.",
+    echeance_invalide: "La première date limite ne convient pas. Choisissez une date entre le {au_plus_tot} et le {au_plus_tard} : il faut au moins {min_jours} jour(s) pour laisser à vos amis le temps d'entrer.",
+    duree_invalide: "La durée entre deux dates limites ne convient pas. Choisissez de {min_duree} à {max_duree} jours, ou tous les mois.",
     montant_invalide: "La cotisation minimale ne convient pas. Elle doit être un nombre entier entre 100 Ar et 10 000 000 Ar.",
     nb_membres_invalide: "Le nombre de membres ne convient pas. Il doit être entre {min_membres} et {max_membres}.",
     invitations_insuffisantes: "Le nombre d'amis invités ne convient pas. Invitez assez d'amis pour compléter la tontine : au moins le nombre de membres moins un (vous êtes déjà compté) ; 30 au maximum.",

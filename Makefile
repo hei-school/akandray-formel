@@ -26,7 +26,6 @@ verifier:          ## preuves, modèles, Cedar, tests (sans Docker)
 
 # Le scénario complet se vérifie sur les limites de référence, pas sur un réglage local.
 verifier-complet: export PREMIERE_ECHEANCE_MIN_JOURS := 14
-verifier-complet: export PREMIERE_ECHEANCE_MAX_MOIS := 3
 verifier-complet: export NB_MEMBRES_MIN := 3
 verifier-complet: export NB_MEMBRES_MAX := 10
 verifier-complet: deployer  ## + pgTAP, concurrence, bout en bout, traces, fuzzing ; efface la pile à la fin

@@ -29,7 +29,7 @@ Légende : **P** preuve (Dafny) · **MC** vérification de modèle (TLC, ProVeri
 | E18 | Historique définitif ; erreurs corrigées par contre-opération | oui | PostgreSQL | argent, confiance | **C** (pgTAP) + chaîne d'empreintes + ancrage S3 | F12, F13 | `schema.sql`, `ancrage.py` |
 | E19 | Inscription : nom, e-mail, numéro Orange Money, mot de passe | oui | OAuth/OIDC, scrypt, JWT | données | **B** + contrat d'usage | F19 | `connexion.py` |
 | E20 | Données personnelles (loi 2014-038) | oui | non | données | table `personne` modifiable, à part ; événements avec identifiants opaques | F12 (exception) | `schema.sql` |
-| E21 | Calendrier mensuel des dates limites | oui | non | faible (visible de tous) | **TP** | F9 | `calendrier.py` |
+| E21 | Calendrier des dates limites : tous les 3 à 30 jours, ou tous les mois à la même date | oui | non | faible (visible de tous) | **TP** | F9 | `calendrier.py` |
 | E22 | SMS : J-2, paiement confirmé, retard, tiré au sort | oui (quand) | SNS | faible | TP (déclenchement, idempotence par clé) | — | `traiter_echeances`, boîte d'envoi |
 | E23 | Ton poli et bienveillant, surtout pour les retards ; personne ne doit se sentir humilié | **non** | non | confiance | **Ex + revue humaine** | — | `messages.py`, `test_messages.py -s` |
 | E24 | Application mobile d'abord, rapide en connexion lente, malgache et français | **non** (« rapide ») | non | confiance | **Ex + revue** ; SLO mesuré | F17 | `web/` (29 Kio, sans dépendance) |
@@ -39,6 +39,8 @@ Légende : **P** preuve (Dafny) · **MC** vérification de modèle (TLC, ProVeri
 
 | Ambiguïté | Choix | Conséquence |
 |---|---|---|
+| Cotisations « mensuelles » | **Écart voulu au cahier des charges** (2 janvier 2027) : le trésorier choisit 3 à 30 jours, ou un mois | Une tontine de 10 membres peut durer 10 mois ou un mois |
+| Frais « égaux à la durée en mois » si l'échéance n'est plus mensuelle ? | **N % pour N membres**, quelle que soit la durée (même décision) | 10 membres tous les 3 jours : 10 %, et non 1 %. Le cahier des charges est à mettre à jour |
 | « payer la cotisation manquée en plus de la suivante » : dette par mois ou cumulative ? | **Cumulative** : en retard au tour k ⇔ payé avant l'échéance k < k·min | Un paiement d'avance couvre les mois suivants |
 | « tout ce qui a été versé pendant le mois » : date de paiement ou de confirmation ? | Cagnotte = crédits **confirmés** avant le calcul du versement ; retard = selon la **date de paiement Orange** | Un paiement fait la veille mais confirmé après l'échéance compte pour le tour suivant, sans retard |
 | Que faire d'un paiement confirmé après le dernier versement ? | **Remboursé** au payeur (ordre de remboursement) | F2d : rien n'est perdu |

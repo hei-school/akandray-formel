@@ -12,7 +12,7 @@ import pytest
 from akandray.core.registre import _F, Registre
 
 SRC = Path(__file__).resolve().parents[2] / "src"
-MIN, MAX = "PREMIERE_ECHEANCE_MIN_JOURS", "PREMIERE_ECHEANCE_MAX_MOIS"
+MIN = "PREMIERE_ECHEANCE_MIN_JOURS"
 NMIN, NMAX = "NB_MEMBRES_MIN", "NB_MEMBRES_MAX"
 ESSAI = """
 import sys
@@ -20,10 +20,14 @@ from datetime import date
 from akandray.core import calendrier, tontine as T
 maintenant = calendrier.instant_limite(date(2027, 1, 2)) - 43200
 for a in sys.argv[1:]:
+    duree = "mois"
+    if "/" in a:
+        a, duree = a.split("/")
+        duree = duree if duree == "mois" else int(duree)
     n, d = (int(a), "2027-02-10") if a.isdigit() else (5, a)
     try:
         T.creer_tontine("t", "u", set(), "x", 1000, date.fromisoformat(d), n,
-                        [(str(i), f"a{i}@exemple.mg") for i in range(n - 1)], maintenant)
+                        [(str(i), f"a{i}@exemple.mg") for i in range(n - 1)], maintenant, duree)
         print("ok")
     except T.Refus as e:
         print(e.code)
@@ -32,24 +36,26 @@ for a in sys.argv[1:]:
 
 def essayer(env, *essais):
     """Processus neuf : les limites sont lues une fois, au chargement, comme dans une Lambda."""
-    propre = {k: v for k, v in os.environ.items() if k not in (MIN, MAX, NMIN, NMAX)}
+    propre = {k: v for k, v in os.environ.items() if k not in (MIN, NMIN, NMAX)}
     return subprocess.run([sys.executable, "-c", ESSAI, *map(str, essais)], capture_output=True, text=True,
                           env={**propre, "PYTHONPATH": str(SRC), **env})
 
 
-@pytest.mark.parametrize("env, jours, derniere", [
-    ({}, 14, date(2027, 4, 2)),
-    ({MIN: "1", MAX: "1"}, 1, date(2027, 2, 2)),
-    ({MIN: "90", MAX: "4"}, 90, date(2027, 5, 2)),
+@pytest.mark.parametrize("env, jours, duree, derniere", [
+    ({}, 14, "mois", date(2027, 2, 16)),
+    ({}, 14, 3, date(2027, 1, 19)),
+    ({}, 14, 30, date(2027, 2, 15)),
+    ({MIN: "1"}, 1, "mois", date(2027, 2, 3)),
+    ({MIN: "29"}, 29, "mois", date(2027, 2, 28)),       # 31 janvier + 1 mois
+    ({MIN: "90"}, 90, 7, date(2027, 4, 9)),
 ])
-def test_bornes_exactes(env, jours, derniere):
+def test_bornes_exactes(env, jours, duree, derniere):
     premiere, un = date(2027, 1, 2) + timedelta(days=jours), timedelta(days=1)
-    r = essayer(env, premiere - un, premiere, derniere, derniere + un)
+    r = essayer(env, *(f"{d}/{duree}" for d in (premiere - un, premiere, derniere, derniere + un)))
     assert r.stdout.split() == ["echeance_invalide", "ok", "ok", "echeance_invalide"], r.stderr
 
 
 @pytest.mark.parametrize("env", [{MIN: "0"}, {MIN: "-3"}, {MIN: ""}, {MIN: "14 jours"}, {MIN: "1.5"}, {MIN: "91"},
-                                 {MAX: "0"}, {MAX: "5"}, {MAX: "un"}, {MIN: "29", MAX: "1"}, {MIN: "90"},
                                  {NMIN: "1"}, {NMAX: "21"}, {NMAX: ""}, {NMIN: "11"}, {NMAX: "2"}])
 def test_valeur_incorrecte_refusee_au_chargement(env):
     r = essayer(env)

@@ -6,8 +6,19 @@
 "use strict";
 const API = window.AKANDRAY_API;
 let langue = localStorage.getItem("langue") || "mg";
-const remplir = (texte, v) => texte.replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : "?"));
-const t = (k) => remplir((T[langue] && T[langue][k]) || T.fr[k] || k, AKANDRAY_LIMITES);
+const jma = (x) => String(x).replace(/^(\d{4})-(\d\d)-(\d\d)$/, "$3/$2/$1");
+const remplir = (texte, v) => texte.replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? jma(v[k]) : "?"));
+const t = (k, v) => remplir((T[langue] && T[langue][k]) || T.fr[k] || k, Object.assign({}, AKANDRAY_LIMITES, v));
+const rythme = (d) => (d === "mois" ? t("chaque_mois") : t("chaque_n_jours", { n: d }));
+// Dates possibles pour la première échéance (même calcul que le serveur, qui décide).
+function datesPossibles(duree, maintenant) {
+  const d = new Date(maintenant + 3 * 3600e3);      // date à Madagascar (UTC+3)
+  const tot = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + AKANDRAY_LIMITES.min_jours));
+  const [a, m, j] = [tot.getUTCFullYear(), tot.getUTCMonth(), tot.getUTCDate()];
+  const tard = duree === "mois" ? Date.UTC(a, m + 1, Math.min(j, new Date(Date.UTC(a, m + 2, 0)).getUTCDate()))
+    : Date.UTC(a, m, j + Number(duree));
+  return [tot, new Date(tard)].map((x) => x.toISOString().slice(0, 10));
+}
 // Raison d'un échec, en clair ; un code inconnu reste affiché pour pouvoir être signalé.
 const raison = (e) => remplir((ERREURS[langue] || ERREURS.fr)[e.code] || t("erreur") + (e.code ? " (" + e.code + ")" : ""), e.details);
 const $app = document.getElementById("app");
@@ -101,7 +112,7 @@ const vues = {
       h("span", { class: "etiquette" }, t("statut_" + x.statut)), x.tresorier ? h("span", { class: "doux" }, " · " + t("tresorier")) : null,
       h("div", { class: "doux" }, `${x.membres}/${x.nb_membres} ${t("membres").toLowerCase()}`))) : [h("p", { class: "doux" }, t("aucune"))];
     const invitations = d.invitations.map((i) => h("div", { class: "carte" },
-      h("strong", {}, i.tontine), h("div", { class: "doux" }, `${ar(i.montant_min)} · ${i.nb_membres} ${t("membres").toLowerCase()} · ${i.places_restantes} ${t("places")}`),
+      h("strong", {}, i.tontine), h("div", { class: "doux" }, `${ar(i.montant_min)} · ${rythme(i.duree_echeance)} · ${i.nb_membres} ${t("membres").toLowerCase()} · ${i.places_restantes} ${t("places")}`),
       i.ma_reponse === null ? h("div", { class: "ligne" },
         bouton("accepter", () => repondre(i.invitation_id, true)),
         bouton("refuser", () => repondre(i.invitation_id, false), "second"))
@@ -115,14 +126,24 @@ const vues = {
       h("p", { class: "ligne" }, h("a", { class: "bouton", href: "#/creer" }, t("creer")), h("a", { href: "#/flux" }, t("flux")), h("a", { href: "#/admin" }, t("admin"))));
   },
   async creer() {
+    const choix = h("select", { id: "duree", name: "duree" }, h("option", { value: "mois" }, rythme("mois")),
+      Array.from({ length: 28 }, (_, i) => h("option", { value: i + 3 }, rythme(i + 3))));
+    const premiere = champ("premiere", "premiere", "date"), aide = h("p", { class: "doux" });
+    const ajuster = () => {
+      const [tot, tard] = datesPossibles(choix.value, Date.now());
+      premiere[1].min = tot; premiere[1].max = tard;
+      aide.textContent = t("premiere_aide", { tot, tard });
+    };
+    choix.addEventListener("change", ajuster); ajuster();
     afficher(h("h1", {}, t("creer")), message(t("definitif")), formulaire([
       ...champ("nom", "nom_tontine", "text", { maxlength: 60 }),
       ...champ("montant_min", "montant_min", "number", { min: 100, step: 100 }),
-      ...champ("premiere", "premiere", "date"),
+      h("label", { for: "duree" }, t("duree")), choix, ...premiere, aide,
       ...champ("nb", "nb_membres", "number", { min: AKANDRAY_LIMITES.min_membres, max: AKANDRAY_LIMITES.max_membres, value: AKANDRAY_LIMITES.min_membres }),
       ...champ("invites", "invites", "textarea", { rows: 6 }),
       h("p", {}, h("button", { type: "submit" }, t("creer")))], async (d) => {
         const r = await appel("POST", "/tontines", { nom: d.nom, montant_min: parseInt(d.montant_min, 10), premiere_echeance: d.premiere,
+          duree_echeance: d.duree === "mois" ? "mois" : Number(d.duree),
           nb_membres: parseInt(d.nb, 10), invites: d.invites.split(/\n+/).map((x) => x.trim()).filter(Boolean) });
         location.hash = "#/tontine/" + r.id;
       }));
@@ -139,7 +160,7 @@ const vues = {
       return brut === x.brut && frais === x.frais && x.net === brut - frais;
     };
     afficher(h("h1", {}, v.nom), h("p", {}, h("span", { class: "etiquette" }, t("statut_" + v.statut)), " ",
-      h("span", { class: "doux" }, `${ar(v.montant_min)} · ${t("frais")} ${v.frais_pourcentage} % · ${t("tresorier")} : ${v.tresorier}`)),
+      h("span", { class: "doux" }, `${ar(v.montant_min)} · ${rythme(v.duree_echeance)} · ${t("frais")} ${v.frais_pourcentage} % · ${t("tresorier")} : ${v.tresorier}`)),
       retards,
       v.statut === "active" ? [h("h2", {}, t("declarer")), formulaire([...champ("reference", "reference", "text", { autocapitalize: "characters" }),
         h("p", {}, h("button", { type: "submit" }, t("envoyer")))], async (d) => {

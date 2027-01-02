@@ -55,17 +55,22 @@ def appliquer(depot, chaine: str, resultat: T.Resultat):
         depot.notifier(n)
 
 
-def refus_metier(e: T.Refus):
+def refus_metier(e: T.Refus, **contexte):
     statut = 409 if e.code not in ("contact_invalide", "nom_invalide", "montant_invalide", "nb_membres_invalide",
-                                   "echeance_invalide", "invitations_insuffisantes", "invitation_en_double",
+                                   "echeance_invalide", "duree_invalide", "invitations_insuffisantes", "invitation_en_double",
                                    "reference_invalide") else 400
-    return ErreurHttp(statut, e.code, **limites(e.code))
+    return ErreurHttp(statut, e.code, **limites(e.code, **contexte))
 
 
-def limites(code: str) -> dict:
+def limites(code: str, duree: int | str = calendrier.MOIS, maintenant: int = 0) -> dict:
     """Limites en vigueur, pour que l'interface explique le refus sans les recopier."""
-    if code in ("echeance_invalide", "admissions_closes"):
-        return {"min_jours": T.ECHEANCE_MIN_JOURS, "max_mois": T.ECHEANCE_MAX_MOIS}
+    if code == "echeance_invalide":
+        tot, tard = T.dates_possibles(calendrier.date_locale(maintenant), duree)
+        return {"min_jours": T.ECHEANCE_MIN_JOURS, "au_plus_tot": tot.isoformat(), "au_plus_tard": tard.isoformat()}
+    if code == "admissions_closes":
+        return {"min_jours": T.ECHEANCE_MIN_JOURS}
+    if code == "duree_invalide":
+        return {"min_duree": calendrier.DUREE_MIN_JOURS, "max_duree": calendrier.DUREE_MAX_JOURS}
     if code == "nb_membres_invalide":
         return {"min_membres": T.NB_MEMBRES_MIN, "max_membres": T.NB_MEMBRES_MAX}
     return {}
@@ -98,7 +103,7 @@ def vue_membre(depot, e: T.EtatTontine, moi: str) -> dict:
         "id": e.id, "nom": e.nom, "montant_min": e.montant_min, "nb_membres": e.nb_membres, "statut": e.statut,
         "frais_pourcentage": e.nb_membres, "tresorier": noms.get(e.tresorier),
         "membres": [{"id": m, "nom": noms.get(m, "?"), "rang": i + 1} for i, m in enumerate(e.membres)],
-        "echeances": [d.isoformat() for d in e.echeances()],
+        "duree_echeance": e.duree_echeance, "echeances": [d.isoformat() for d in e.echeances()],
         "cotisations": cotisations,
         "cagnotte_en_cours": sum(c.montant for c in e.credits if c.tour == tour_ouvert),
         "tirages": [{"tour": k, "beneficiaire": noms.get(t["beneficiaire"], "?"), "beneficiaire_id": t["beneficiaire"],
@@ -154,6 +159,7 @@ def route(evenement: dict):
                 if e.statut == "en_attente" and moi not in e.membres:
                     invitations.append({"invitation_id": inv, "tontine": e.nom, "montant_min": e.montant_min,
                                         "nb_membres": e.nb_membres, "premiere_echeance": e.premiere_echeance.isoformat(),
+                                        "duree_echeance": e.duree_echeance,
                                         "places_restantes": e.nb_membres - len(e.membres),
                                         "ma_reponse": i.reponse})
             # Pour le trésorier : invités qui ont accepté et attendent son admission
@@ -174,18 +180,21 @@ def route(evenement: dict):
         b = corps_json(evenement)
         tid = str(uuid.uuid4())
         invites = b.get("invites") if isinstance(b.get("invites"), list) else []
+        duree = b.get("duree_echeance", calendrier.MOIS)
+        if not calendrier.duree_valide(duree):
+            raise refus_metier(T.Refus("duree_invalide"))
         try:
             premiere = date.fromisoformat(str(b.get("premiere_echeance")))
         except ValueError:
-            raise ErreurHttp(400, "echeance_invalide", **limites("echeance_invalide"))
+            raise ErreurHttp(400, "echeance_invalide", **limites("echeance_invalide", duree, maintenant))
         with db.transaction() as depot:
             pers = depot.personne(moi)
             try:
                 r, contacts = T.creer_tontine(tid, moi, {pers["email"], pers["telephone"]}, b.get("nom"),
                                               b.get("montant_min"), premiere, b.get("nb_membres"),
-                                              [(str(uuid.uuid4()), c) for c in invites], maintenant)
+                                              [(str(uuid.uuid4()), c) for c in invites], maintenant, duree)
             except T.Refus as e:
-                raise refus_metier(e)
+                raise refus_metier(e, duree=duree, maintenant=maintenant)
             chaine = db.chaine_tontine(tid)
             depot.verrouiller(chaine)
             appliquer(depot, chaine, r)
