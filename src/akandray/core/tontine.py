@@ -12,6 +12,7 @@ cagnotte, frais, choix du bénéficiaire) est déléguée au module prouvé via
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -32,8 +33,34 @@ JOUR = 86400
 # Aucun outil, aucune preuve, aucun agent ne peut fixer cette valeur : c'est une décision
 # dépendante de l'humain (human-dependent), comme le ton des SMS ou la sanction d'un impayé.
 # La changer, c'est changer la spécification : la faire valider par le client.
+# Elle se règle au déploiement, par variable d'environnement, comme la date la plus lointaine.
+# Une valeur incorrecte arrête tout au chargement : jamais de repli silencieux sur la valeur d'usine.
+# Minimum 1 jour : avec 0, le bug B3 reviendrait.
 # ---------------------------------------------------------------------------
-DELAI_DEMARRAGE = 14 * JOUR
+def limite_reglable(nom: str, defaut: int, mini: int, maxi: int) -> int:
+    v = os.environ.get(nom, str(defaut)).strip()
+    if not re.fullmatch(r"[0-9]{1,4}", v) or not (mini <= int(v) <= maxi):
+        raise ValueError(f"{nom} : nombre entier de {mini} à {maxi} attendu, reçu {v!r}")
+    return int(v)
+
+
+ECHEANCE_MIN_JOURS = limite_reglable("PREMIERE_ECHEANCE_MIN_JOURS", 14, 1, 365)
+ECHEANCE_MAX_MOIS = limite_reglable("PREMIERE_ECHEANCE_MAX_MOIS", 12, 1, 60)
+if ECHEANCE_MIN_JOURS > 28 * ECHEANCE_MAX_MOIS:   # un mois compte au moins 28 jours
+    raise ValueError(f"PREMIERE_ECHEANCE_MIN_JOURS ({ECHEANCE_MIN_JOURS} jours) dépasse "
+                     f"PREMIERE_ECHEANCE_MAX_MOIS ({ECHEANCE_MAX_MOIS} mois) : aucune date ne serait acceptée")
+DELAI_DEMARRAGE = ECHEANCE_MIN_JOURS * JOUR
+
+# Nombre de membres N, réglable DANS le domaine prouvé 2..20 (ValidN, Akandray.dfy).
+# Attention : N est aussi le pourcentage de frais (F3) et la durée en mois. Ne vaut qu'à la création.
+NB_MEMBRES_MIN = limite_reglable("NB_MEMBRES_MIN", 5, 2, 20)
+NB_MEMBRES_MAX = limite_reglable("NB_MEMBRES_MAX", 10, 2, 20)
+if NB_MEMBRES_MIN > NB_MEMBRES_MAX:
+    raise ValueError(f"NB_MEMBRES_MIN ({NB_MEMBRES_MIN}) dépasse NB_MEMBRES_MAX ({NB_MEMBRES_MAX})")
+
+# Valeurs en vigueur, sous le nom de leur variable : recopiées telles quelles au déploiement.
+REGLAGES = {"PREMIERE_ECHEANCE_MIN_JOURS": ECHEANCE_MIN_JOURS, "PREMIERE_ECHEANCE_MAX_MOIS": ECHEANCE_MAX_MOIS,
+            "NB_MEMBRES_MIN": NB_MEMBRES_MIN, "NB_MEMBRES_MAX": NB_MEMBRES_MAX}
 
 MONTANT_MIN_PLANCHER = 100
 MONTANT_MIN_PLAFOND = 10_000_000
@@ -234,10 +261,10 @@ def creer_tontine(tontine_id: str, tresorier: str, contacts_tresorier: set[str],
     nom = valider_nom(nom)
     if type(montant_min) is not int or not (MONTANT_MIN_PLANCHER <= montant_min <= MONTANT_MIN_PLAFOND):
         raise Refus("montant_invalide")
-    if type(nb_membres) is not int or not (5 <= nb_membres <= 10):
+    if type(nb_membres) is not int or not (NB_MEMBRES_MIN <= nb_membres <= NB_MEMBRES_MAX):
         raise Refus("nb_membres_invalide")
     aujourd_hui = calendrier.date_locale(maintenant)
-    if not (aujourd_hui < premiere_echeance <= calendrier.ajouter_mois(aujourd_hui, 12)):
+    if not (aujourd_hui < premiere_echeance <= calendrier.ajouter_mois(aujourd_hui, ECHEANCE_MAX_MOIS)):
         raise Refus("echeance_invalide")
     if maintenant > calendrier.instant_limite(premiere_echeance) - DELAI_DEMARRAGE:
         raise Refus("echeance_invalide")   # B3 : la tontine ne pourrait jamais démarrer à temps

@@ -43,7 +43,7 @@ class default__:
 
     @staticmethod
     def ValidN(n):
-        return ((5) <= (n)) and ((n) <= (10))
+        return ((2) <= (n)) and ((n) <= (20))
 
     @staticmethod
     def Fee(gross, n):

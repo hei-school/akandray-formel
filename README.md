@@ -18,6 +18,17 @@ make verifier-complet  # + pgTAP, concurrence, bout en bout, traces, fuzzing, pu
 ```
 Application web : http://localhost:4566/akandray-web/index.html (identifiants admin dans `.local/deploiement.json`).
 
+Limites réglables d'une tontine, à définir avant `make deployer` :
+
+| Variable d'environnement | Sens | Par défaut |
+|---|---|---|
+| `PREMIERE_ECHEANCE_MIN_JOURS` | première échéance au plus tôt : nombre de jours après aujourd'hui (1 à 365) | 14 |
+| `PREMIERE_ECHEANCE_MAX_MOIS` | première échéance au plus tard : nombre de mois après aujourd'hui (1 à 60) | 12 |
+| `NB_MEMBRES_MIN` | nombre minimal de membres (2 à 20) | 5 |
+| `NB_MEMBRES_MAX` | nombre maximal de membres (2 à 20) | 10 |
+
+Le nombre de membres fixe aussi les frais (N %) et la durée (N mois) : 20 membres = 20 % de frais.
+
 LocalStack est épinglé sur **4.14.0**, dernière version avant les versions 2026.x qui
 exigent un compte. Les scripts forcent `http://localhost:4566` et des identifiants factices
 (`test`), et ignorent `~/.aws` : aucun appel ne peut partir vers un vrai compte AWS.
@@ -44,4 +55,4 @@ EventBridge ─► λ sync_vola ──► faux Vola        λ versement ──�
 | [db/](db) | schéma PostgreSQL et tests pgTAP |
 | [tests/](tests) | propriétés, libres (comparaison de mutation), intégration, bout en bout |
 | [infra/](infra) | docker-compose, déploiement LocalStack, politiques IAM |
-| [web/](web) | application mobile d'abord, malgache/français, 21 Kio |
+| [web/](web) | application mobile d'abord, malgache/français, 29 Kio |

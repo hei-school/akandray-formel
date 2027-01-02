@@ -11,7 +11,7 @@ Les hypothèses sur les fournisseurs (H-…) sont dans [02-hypotheses.md](02-hyp
 | Sorte | Sens |
 |---|---|
 | `Membre`, `Utilisateur` | personnes inscrites (`Membre(T) ⊆ Utilisateur`) |
-| `Tontine` | une tontine `T` ; `N(T) ∈ 5..10`, `min(T) ∈ ℕ` |
+| `Tontine` | une tontine `T` ; `N(T) ∈ 2..20` (domaine prouvé ; plage proposée réglable, 5..10 par défaut), `min(T) ∈ ℕ` |
 | `Tour` | `1..N(T)` ; le tour `N(T)+1` désigne « après la fin » |
 | `Crédit` | une cotisation confirmée : `ref(c)`, `membre(c)`, `montant(c) ∈ ℕ⁺`, `tour(c)`, `payé_le(c)` |
 | `Versement` | `(tour, bén, brut, frais, net)` |
@@ -50,9 +50,11 @@ et, à tout instant (partie sûreté) :
 ## F3 — Frais
 
 ```
-∀T,k. 5 ≤ N(T) ≤ 10 ∧ frais(T,k) = ⌊brut(T,k) · N(T) / 100⌋
+∀T,k. 2 ≤ N(T) ≤ 20 ∧ frais(T,k) = ⌊brut(T,k) · N(T) / 100⌋
        ∧ 100·frais ≤ N·brut < 100·(frais+1) ∧ frais ≤ brut
 ```
+- **Réglage** : `NB_MEMBRES_MIN` et `NB_MEMBRES_MAX` (5 et 10 par défaut) restreignent N à la création, sans sortir de 2..20.
+  N étant aussi le taux, élargir la plage élargit les frais : N = 20 donne 20 %. C'est un choix humain.
 - **Traduction** : `Fee`, `FeeBounds`. **Vérifié par** : Dafny ; `test_F3_frais` ; navigateur du membre (recalcul dans [web/app.js](../web/app.js)).
 
 ## F4 — Impayés et régularisation
@@ -199,6 +201,9 @@ F15b — délai avant le premier tirage (bug B3, ajoutée en séance 2) :
 ∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ          Δ = 14 jours
 ```
 - **Δ = 14 jours est un choix humain, fait manuellement** : aucun outil ne peut le fixer, il dépend du client.
+- **Réglage** : variables d'environnement au déploiement, `PREMIERE_ECHEANCE_MIN_JOURS` (Δ, 14 par défaut, minimum 1)
+  et `PREMIERE_ECHEANCE_MAX_MOIS` (date la plus lointaine, 12 par défaut). Une valeur incorrecte arrête le déploiement.
+  Changer Δ s'applique aussi aux tontines encore en attente de membres. Les tests portent sur 14 et 12.
 - **Traduction** : `DELAI_DEMARRAGE` ; refus `admissions_closes` dans `admettre` et `repondre_invitation` (B4), `echeance_invalide` à la création,
   expiration dès `échéance(T,1) − Δ` ([src/akandray/core/tontine.py](../src/akandray/core/tontine.py)).
 - **Vérifié par** : scénario B3 ([seance-2/corrige/akandray.feature](../seance-2/corrige/akandray.feature)).

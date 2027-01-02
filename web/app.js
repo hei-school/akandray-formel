@@ -6,7 +6,10 @@
 "use strict";
 const API = window.AKANDRAY_API;
 let langue = localStorage.getItem("langue") || "mg";
-const t = (k) => (T[langue] && T[langue][k]) || T.fr[k] || k;
+const remplir = (texte, v) => texte.replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : "?"));
+const t = (k) => remplir((T[langue] && T[langue][k]) || T.fr[k] || k, AKANDRAY_LIMITES);
+// Raison d'un échec, en clair ; un code inconnu reste affiché pour pouvoir être signalé.
+const raison = (e) => remplir((ERREURS[langue] || ERREURS.fr)[e.code] || t("erreur") + (e.code ? " (" + e.code + ")" : ""), e.details);
 const $app = document.getElementById("app");
 
 function h(tag, attrs, ...enfants) {
@@ -28,10 +31,10 @@ async function appel(methode, chemin, corps) {
     headers: Object.assign({ "Content-Type": "application/json" },
       sessionStorage.jeton ? { Authorization: "Bearer " + sessionStorage.jeton } : {}),
     body: corps ? JSON.stringify(corps) : undefined,
-  });
+  }).catch(() => { throw Object.assign(new Error("reseau"), { code: "reseau" }); });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && chemin !== "/connexion") { delete sessionStorage.jeton; location.hash = "#/connexion"; }
-  if (!r.ok) throw Object.assign(new Error(d.erreur || "erreur"), { code: d.erreur, statut: r.status });
+  if (!r.ok) throw Object.assign(new Error(d.erreur || "erreur"), { code: d.erreur || (r.status >= 500 ? "erreur_interne" : "http_" + r.status), statut: r.status, details: d });
   return d;
 }
 async function sha256hex(texte) {
@@ -47,11 +50,25 @@ function formulaire(enfants, action) {
   f.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const b = f.querySelector("button[type=submit]"); b.disabled = true;
+    f.querySelectorAll(".message").forEach((m) => m.remove());   // l'erreur de l'essai précédent
     try { await action(Object.fromEntries(new FormData(f))); }
-    catch (e) { f.append(message(t(e.code) !== e.code ? t(e.code) : t("erreur") + " (" + (e.code || "") + ")", "alerte")); }
+    catch (e) { f.append(message(raison(e), "alerte")); }
     finally { b.disabled = false; }
   });
   return f;
+}
+
+// Bouton qui appelle l'API : en cas de refus, la raison s'affiche juste en dessous.
+function bouton(cle, action, classe) {
+  const b = h("button", { class: classe, type: "button" }, t(cle));
+  b.addEventListener("click", async () => {
+    if (b.nextSibling && b.nextSibling.className === "message alerte") b.nextSibling.remove();
+    b.disabled = true;
+    try { await action(); }
+    catch (e) { b.after(message(raison(e), "alerte")); }
+    finally { b.disabled = false; }
+  });
+  return b;
 }
 
 // --------------------------------------------------------------------- vues
@@ -86,11 +103,11 @@ const vues = {
     const invitations = d.invitations.map((i) => h("div", { class: "carte" },
       h("strong", {}, i.tontine), h("div", { class: "doux" }, `${ar(i.montant_min)} · ${i.nb_membres} ${t("membres").toLowerCase()} · ${i.places_restantes} ${t("places")}`),
       i.ma_reponse === null ? h("div", { class: "ligne" },
-        h("button", { onclick: () => repondre(i.invitation_id, true) }, t("accepter")),
-        h("button", { class: "second", onclick: () => repondre(i.invitation_id, false) }, t("refuser")))
+        bouton("accepter", () => repondre(i.invitation_id, true)),
+        bouton("refuser", () => repondre(i.invitation_id, false), "second"))
         : h("p", { class: "doux" }, i.ma_reponse ? "✓ " + t("accepter") : t("refuser"))));
     const admettre = d.a_admettre.map((a) => h("div", { class: "carte ligne" }, h("span", {}, `${a.nom} → ${a.tontine}`),
-      h("button", { onclick: async () => { await appel("POST", `/invitations/${a.invitation_id}/admission`); router(); } }, t("admettre"))));
+      bouton("admettre", async () => { await appel("POST", `/invitations/${a.invitation_id}/admission`); router(); })));
     afficher(h("h1", {}, d.moi.nom),
       admettre.length ? [h("h2", {}, t("a_admettre")), ...admettre] : [],
       invitations.length ? [h("h2", {}, t("invitations")), ...invitations] : [],
@@ -102,7 +119,7 @@ const vues = {
       ...champ("nom", "nom_tontine", "text", { maxlength: 60 }),
       ...champ("montant_min", "montant_min", "number", { min: 100, step: 100 }),
       ...champ("premiere", "premiere", "date"),
-      ...champ("nb", "nb_membres", "number", { min: 5, max: 10, value: 5 }),
+      ...champ("nb", "nb_membres", "number", { min: AKANDRAY_LIMITES.min_membres, max: AKANDRAY_LIMITES.max_membres, value: AKANDRAY_LIMITES.min_membres }),
       ...champ("invites", "invites", "textarea", { rows: 6 }),
       h("p", {}, h("button", { type: "submit" }, t("creer")))], async (d) => {
         const r = await appel("POST", "/tontines", { nom: d.nom, montant_min: parseInt(d.montant_min, 10), premiere_echeance: d.premiere,
@@ -135,10 +152,10 @@ const vues = {
       h("h2", {}, t("versements")), h("table", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, ""), h("th", { class: "n" }, t("brut")), h("th", { class: "n" }, t("frais")), h("th", { class: "n" }, t("net")), h("th", {}, "")),
         v.versements.map((x) => h("tr", {}, h("td", {}, x.tour), h("td", {}, x.beneficiaire), h("td", { class: "n" }, ar(x.brut)), h("td", { class: "n" }, ar(x.frais)), h("td", { class: "n" }, ar(x.net)),
           h("td", {}, controle(x) ? h("span", { class: "ok", title: "brut = Σ cotisations, frais = ⌊brut·N/100⌋" }, "✓") : h("span", { class: "alerte" }, "✗"),
-            x.pour_moi && x.reference_orange && !x.confirme ? h("button", { onclick: async () => { await appel("POST", `/tontines/${id}/versements/${x.tour}/confirmation`); router(); } }, t("confirmer_reception")) : null)))),
+            x.pour_moi && x.reference_orange && !x.confirme ? bouton("confirmer_reception", async () => { await appel("POST", `/tontines/${id}/versements/${x.tour}/confirmation`); router(); }) : null)))),
       h("h2", {}, t("cotisations")), h("table", {}, v.cotisations.map((c) => h("tr", {}, h("td", {}, c.date), h("td", {}, c.membre), h("td", {}, "#" + c.tour), h("td", { class: "n" }, ar(c.montant))))),
       h("h2", {}, t("verifier")), h("p", { class: "doux" }, h("code", {}, v.chaine.tete)),
-      h("button", { class: "second", onclick: () => verifierTout(v, verif) }, t("verifier")), verif);
+      bouton("verifier", () => verifierTout(v, verif), "second"), verif);
   },
   async flux() {
     const d = await appel("GET", "/flux");
@@ -195,7 +212,7 @@ async function router() {
     if (!sessionStorage.jeton && page !== "inscription") return vues.connexion();
     await (vues[page] || vues.accueil)(arg);
   } catch (e) {
-    afficher(message(e.statut === 404 ? "404" : t("erreur"), "alerte"), h("a", { href: "#/" }, "←"));
+    afficher(message(raison(e), "alerte"), h("a", { href: "#/" }, "←"));
   }
 }
 document.getElementById("langue").onclick = () => { langue = langue === "mg" ? "fr" : "mg"; localStorage.setItem("langue", langue); router(); };

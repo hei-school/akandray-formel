@@ -57,6 +57,14 @@ PLANIFICATION = {"sync_vola": "rate(1 hour)", "versement": "rate(1 hour)", "noti
                  "ancrage": "rate(5 minutes)"}
 
 
+# Limites réglables (dates, nombre de membres) : fixées par l'environnement de celui qui déploie.
+# Lues (et validées) par le même code que les Lambdas, avant de toucher à quoi que ce soit.
+sys.path.insert(0, os.path.join(RACINE, "src"))
+from akandray.core.tontine import REGLAGES  # noqa: E402
+
+LIMITES = {nom: str(v) for nom, v in REGLAGES.items()}
+
+
 def c(service):
     return boto3.client(service, endpoint_url=ENDPOINT, region_name=REGION)
 
@@ -165,7 +173,7 @@ def deployer_lambdas(paquet: bytes, roles):
             lam.delete_function(FunctionName=fn)
         except lam.exceptions.ResourceNotFoundException:
             pass
-        variables = {"SECRET_BASE": "akandray/base", "HORLOGE_SIMULEE": "1", "PYTHONPATH": "/var/task", **env}
+        variables = {"SECRET_BASE": "akandray/base", "HORLOGE_SIMULEE": "1", "PYTHONPATH": "/var/task", **LIMITES, **env}
         lam.create_function(FunctionName=fn, Runtime="python3.12", Role=roles[nom],
                             Handler=f"akandray.lambdas.{module}.handler", Code={"ZipFile": paquet},
                             MemorySize=memoire, Timeout=delai, Architectures=["arm64"],
@@ -220,14 +228,19 @@ def deployer_planification():
 
 def deployer_web(api_id: str):
     s3 = c("s3")
+    # Revalidation à chaque visite (304 si inchangé) : sinon un navigateur garderait les anciennes limites.
+    frais = "no-cache"
     base = f"{ENDPOINT}/restapis/{api_id}/prod/_user_request_"
-    s3.put_object(Bucket="akandray-web", Key="config.js", Body=f"window.AKANDRAY_API = {json.dumps(base)};".encode(),
-                  ContentType="application/javascript")
+    s3.put_object(Bucket="akandray-web", Key="config.js", Body=(
+        f"window.AKANDRAY_API = {json.dumps(base)};\n"
+        f"window.AKANDRAY_LIMITES = {json.dumps({'min_membres': REGLAGES['NB_MEMBRES_MIN'], 'max_membres': REGLAGES['NB_MEMBRES_MAX']})};"
+        ).encode(),
+                  ContentType="application/javascript", CacheControl=frais)
     types = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
              ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml"}
     for f in os.listdir(os.path.join(RACINE, "web")):
         s3.put_object(Bucket="akandray-web", Key=f, Body=open(os.path.join(RACINE, "web", f), "rb").read(),
-                      ContentType=types.get(os.path.splitext(f)[1], "application/octet-stream"))
+                      ContentType=types.get(os.path.splitext(f)[1], "application/octet-stream"), CacheControl=frais)
     c("ses").verify_email_identity(EmailAddress="notifications@akandray.local")
     return base
 
@@ -235,7 +248,6 @@ def deployer_web(api_id: str):
 def creer_admin(s):
     """Administrateur initial : créé directement en base (hors API : il n'existe pas de route pour cela)."""
     import psycopg
-    sys.path.insert(0, os.path.join(RACINE, "src"))
     from akandray.lambdas.connexion import hacher
     from akandray.core.canon import canonique
     dsn = "postgresql://akandray_app:akandray_app_local@localhost:56432/akandray"

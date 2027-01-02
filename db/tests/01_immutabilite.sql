@@ -79,8 +79,8 @@ SELECT throws_ok($$INSERT INTO evenement (chaine, seq, type, contenu, empreinte_
   ('tontine:00000000-0000-0000-0000-000000000002', 0, 'credit', '{"montant":1}', '', '')$$,
   'P0001', NULL, 'événement dans une chaîne sans création -> refusé');
 SELECT throws_ok($$INSERT INTO evenement (chaine, seq, type, contenu, empreinte_prec, empreinte) VALUES
-  ('tontine:00000000-0000-0000-0000-000000000003', 0, 'creation', '{"nb_membres":11}', '', '')$$,
-  'P0001', NULL, 'création avec 11 membres -> refusé');
+  ('tontine:00000000-0000-0000-0000-000000000003', 0, 'creation', '{"nb_membres":21}', '', '')$$,
+  'P0001', NULL, 'création avec 21 membres -> refusé');
 SELECT throws_ok($$INSERT INTO evenement (chaine, seq, type, contenu, empreinte_prec, empreinte) VALUES
   ('global', 0, 'credit', '{"montant":1}', '', '')$$, 'P0001', NULL, 'crédit dans la chaîne globale -> refusé');
 SELECT throws_ok($$INSERT INTO evenement (chaine, seq, type, contenu, empreinte_prec, empreinte) VALUES

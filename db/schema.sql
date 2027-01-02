@@ -125,8 +125,8 @@ BEGIN
       RAISE EXCEPTION 'chaîne % sans création', NEW.chaine;
     END IF;
   ELSE
-    IF (d->>'nb_membres')::int NOT BETWEEN 5 AND 10 THEN
-      RAISE EXCEPTION 'nombre de membres hors de 5..10';
+    IF (d->>'nb_membres')::int NOT BETWEEN 2 AND 20 THEN   -- domaine prouvé (Akandray.dfy, ValidN)
+      RAISE EXCEPTION 'nombre de membres hors de 2..20';
     END IF;
   END IF;
   IF NEW.type = 'admission' THEN

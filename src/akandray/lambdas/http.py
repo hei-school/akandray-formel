@@ -7,9 +7,9 @@ TAILLE_MAX_CORPS = 8 * 1024
 
 
 class ErreurHttp(Exception):
-    def __init__(self, statut: int, code: str):
+    def __init__(self, statut: int, code: str, **details):
         super().__init__(code)
-        self.statut, self.code = statut, code
+        self.statut, self.code, self.details = statut, code, details
 
 
 def reponse(statut: int, corps) -> dict:

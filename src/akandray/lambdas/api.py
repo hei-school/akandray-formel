@@ -59,7 +59,16 @@ def refus_metier(e: T.Refus):
     statut = 409 if e.code not in ("contact_invalide", "nom_invalide", "montant_invalide", "nb_membres_invalide",
                                    "echeance_invalide", "invitations_insuffisantes", "invitation_en_double",
                                    "reference_invalide") else 400
-    return ErreurHttp(statut, e.code)
+    return ErreurHttp(statut, e.code, **limites(e.code))
+
+
+def limites(code: str) -> dict:
+    """Limites en vigueur, pour que l'interface explique le refus sans les recopier."""
+    if code in ("echeance_invalide", "admissions_closes"):
+        return {"min_jours": T.ECHEANCE_MIN_JOURS, "max_mois": T.ECHEANCE_MAX_MOIS}
+    if code == "nb_membres_invalide":
+        return {"min_membres": T.NB_MEMBRES_MIN, "max_membres": T.NB_MEMBRES_MAX}
+    return {}
 
 
 def cle_session(sid: str) -> bytes:
@@ -168,7 +177,7 @@ def route(evenement: dict):
         try:
             premiere = date.fromisoformat(str(b.get("premiere_echeance")))
         except ValueError:
-            raise ErreurHttp(400, "echeance_invalide")
+            raise ErreurHttp(400, "echeance_invalide", **limites("echeance_invalide"))
         with db.transaction() as depot:
             pers = depot.personne(moi)
             try:
@@ -323,7 +332,7 @@ def handler(evenement, contexte):
         return reponse(statut, corps)
     except ErreurHttp as e:
         statut = e.statut
-        return reponse(e.statut, {"erreur": e.code})
+        return reponse(e.statut, {"erreur": e.code, **e.details})
     except Exception as e:
         journaliser(type="erreur", lambda_="api", erreur=repr(e))
         return reponse(500, {"erreur": "erreur_interne"})

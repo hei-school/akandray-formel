@@ -91,10 +91,12 @@ module Akandray {
   }
 
   // ------------------------------------------------------------------
-  // F3 — Frais : pourcentage = durée de la tontine en mois = N (5..10)
+  // F3 — Frais : pourcentage = durée de la tontine en mois = N
+  // 2..20 est le domaine PROUVÉ ; la plage proposée aux membres (5..10 par défaut) est un
+  // réglage de déploiement, toujours inclus dans ce domaine (src/akandray/core/tontine.py).
   // ------------------------------------------------------------------
 
-  predicate ValidN(n: int) { 5 <= n <= 10 }
+  predicate ValidN(n: int) { 2 <= n <= 20 }
 
   function Fee(gross: nat, n: nat): nat
     requires ValidN(n)
@@ -109,7 +111,7 @@ module Akandray {
     ensures Fee(gross, n) <= gross
   {
     var f := gross * n / 100;
-    assert gross * n <= gross * 10 by { assert n <= 10; }
+    assert gross * n <= gross * 20 by { assert n <= 20; }
     assert f * 100 <= gross * n;
     assert f * 100 <= gross * 100;
   }
