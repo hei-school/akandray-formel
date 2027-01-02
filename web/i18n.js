@@ -27,7 +27,10 @@ window.T = {
     admin: "Fitantanana", ordres: "Vola halefa", ref_orange: "Laharan'ny fandefasana Orange",
     erreur: "Nisy olana. Andramo indray azafady.", tirage_ok: "Mifanaraka amin'ny kajy ny filaharana",
     ordre_tours: "Filaharan'ny mpahazo vola", ordre_attente: "Hatao antsapaka ny filaharana, minitra vitsy aorian'ny fanombohan'ny akandray.",
-    president: "Filoha", ma_tontine: "Ahy"
+    president: "Filoha", tour: "fihodinana",
+    ev_creation: "Akandray noforonina", ev_admission: "Mpikambana niditra", ev_demarrage: "Nanomboka", ev_credit: "Anjara voaray",
+    ev_tirage: "Laharana azo tamin'ny antsapaka", ev_ordre_versement: "Vola omena ny mpahazo", ev_frais: "Sarany", ev_versement_execute: "Vola lasa",
+    ev_ordre_remboursement: "Vola haverina", ev_terminaison: "Vita", ev_expiration: "Lany daty", ma_tontine: "Ahy"
   },
   fr: {
     pied: "Akandray — la tontine sans réunion, payée par Orange Money.",
@@ -55,7 +58,10 @@ window.T = {
     admin: "Administration", ordres: "Versements à effectuer", ref_orange: "Référence de l'envoi Orange",
     erreur: "Un problème est survenu. Merci de réessayer.", tirage_ok: "Ordre des tours conforme au calcul du tirage",
     ordre_tours: "Ordre des tours", ordre_attente: "L'ordre sera tiré au sort quelques minutes après le démarrage de la tontine.",
-    president: "Président", ma_tontine: "Moi"
+    president: "Président", tour: "tour",
+    ev_creation: "Tontine créée", ev_admission: "Membre admis", ev_demarrage: "Démarrage", ev_credit: "Cotisation reçue",
+    ev_tirage: "Tour tiré au sort", ev_ordre_versement: "Cagnotte à verser", ev_frais: "Frais", ev_versement_execute: "Cagnotte envoyée",
+    ev_ordre_remboursement: "Remboursement à faire", ev_terminaison: "Tontine terminée", ev_expiration: "Tontine expirée", ma_tontine: "Moi"
   }
 };
 

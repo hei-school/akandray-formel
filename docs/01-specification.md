@@ -259,3 +259,31 @@ un paiement réussi du bon payeur après 30 jours.
 ∀ρ. invoque(ρ, authz) ↔ ρ = api ;   ∀ρ. lit(ρ, jwt-privé) ↔ ρ = connexion ;   ∀ρ. ¬supprime(ρ, ancre)
 ```
 - **Vérifié par** : contrôle statique ([tests/unit/test_iam.py](../tests/unit/test_iam.py)) — **pas** une preuve (IAM Access Analyzer exige un vrai compte AWS).
+
+## UI/UX — Interface et expérience d'utilisation
+
+Les utilisateurs sont des particuliers à Madagascar, essentiellement sur téléphone, souvent avec une connexion lente et
+sans habitude des applications financières. Toute décision d'interface se juge d'abord sur un petit écran.
+`L = {320, 360, 412}` (largeurs en px CSS) ; `P` = les 7 pages ; `G = {mg, fr}`.
+
+| # | Règle | Formule ou critère | Vérifié par |
+|---|---|---|---|
+| U1 | **Mobile d'abord** : rien ne déborde, pas de tableau à plusieurs colonnes, le grand écran n'est qu'une adaptation | `∀p∈P, g∈G, ℓ∈L. largeur(p,g,ℓ) ≤ ℓ` | `test_U1_*` |
+| U2 | **Utilisable au doigt** : boutons, liens et champs assez grands ; l'action principale prend toute la largeur | `∀ cible c. min(largeur(c), hauteur(c)) ≥ 44 px` | `test_U2_*` |
+| U3 | **Saisie facile** : pas de zoom forcé, clavier adapté (chiffres, téléphone, e-mail, majuscules pour la référence) | `∀ champ c. police(c) ≥ 16 px` ; clavier : relecture | `test_U3_*` |
+| U4 | **Légère** : aucune dépendance, aucune police ni image à télécharger | `taille(web/) ≤ 45 Kio` avant compression ; latence : F17 | `test_U4_*` |
+| U5 | **Toujours claire** : pas de mode sombre, même si le téléphone est en sombre (le sombre n'inspire pas confiance) | `∀p. fond(p) = #fbf8f3` et aucune règle `prefers-color-scheme` | `test_U5_*` |
+| U6 | **Lisible** en plein soleil ou avec une vue faible | `∀ texte t, fond f. contraste(t,f) ≥ 4,5` (WCAG AA) | `test_U6_*` |
+| U7 | **Pas de jargon** : aucun code ni nom technique affiché | `∀p,g. texte(p,g)` sans identifiant technique | `test_U7_*` |
+| U8 | **Refus expliqués** : la raison et ce qu'il faut faire, avec les limites en vigueur, près du bouton concerné | `∀ code c, g∈G. ∃ message(c,g)` | [test_messages_erreur.py](../tests/unit/test_messages_erreur.py) |
+| U9 | **Aide avant l'erreur** : les limites (dates possibles, nombre de membres) sont affichées dans le formulaire | valeurs affichées = valeurs du serveur | relecture |
+| U10 | **Deux langues** : malgache par défaut, français ; changement par un bouton toujours visible | `∀ clé k. ∃ T(mg,k) ∧ ∃ T(fr,k)` | `test_memes_textes_dans_les_deux_langues` |
+| U11 | **Vocabulaire** : en malgache, tontine = *akandray*, président = *filoha* ; en français, « tontine » et « président » | aucun « tontine » en malgache | `test_en_malgache_on_dit_akandray_et_filoha` |
+| U12 | **Transparence** : ordre des tours, cotisations, frais et versements visibles ; ✓ quand le téléphone a refait le calcul | F2, F3, F8, F13 recalculées par la page | e2e pour les données ; affichage : relecture |
+| U13 | **Ton** poli et bienveillant, surtout pour les retards : personne ne doit se sentir humilié | termes interdits absents ; le reste est une exigence floue | [test_messages.py](../tests/unit/test_messages.py) et revue humaine |
+
+- **Traduction** : [web/style.css](../web/style.css), [web/app.js](../web/app.js), [web/i18n.js](../web/i18n.js).
+- **Vérifié par** : [tests/navigateur/test_mobile.py](../tests/navigateur/test_mobile.py) ouvre réellement chaque page dans Chrome,
+  dans les deux langues et aux trois largeurs, avec des noms et des montants longs. Sans Chrome, ce test est sauté et signalé.
+- **Ce que cela ne garantit pas** : l'essai sur de vrais téléphones Android d'entrée de gamme, les autres navigateurs, la qualité
+  du malgache, et surtout la confiance ressentie. Ces points demandent une revue avec de vrais utilisateurs.

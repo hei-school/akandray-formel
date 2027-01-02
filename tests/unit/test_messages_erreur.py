@@ -6,6 +6,7 @@ import pytest
 
 from akandray.core import tontine as T
 from akandray.core.messages import MODELES
+from akandray.core.pseudonymes import CHAMPS_PUBLICS
 from akandray.lambdas.api import limites
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -49,3 +50,12 @@ def test_en_malgache_on_dit_akandray_et_filoha():
     textes += [re.sub(r"\{\w+\}", "", t) for t in MODELES["mg"].values()]
     assert len(blocs) == 2 and "Filoha" in textes
     assert [t for t in textes if re.search("tontine|mpitahiry", t, re.I)] == []
+
+
+def test_memes_textes_dans_les_deux_langues():
+    """UI/UX U10 : aucune clé d'interface absente d'une langue, et chaque type d'événement du flux a un nom."""
+    source = (RACINE / "web" / "i18n.js").read_text("utf-8").split("window.ERREURS")[0]
+    cles = {g: set(re.findall(r'(\w+): "', re.search(rf"^  {g}: \{{\n(.*?)^  \}}", source, re.S | re.M).group(1)))
+            for g in ("mg", "fr")}
+    assert cles["mg"] == cles["fr"] and len(cles["fr"]) > 50
+    assert {f"ev_{t}" for t in CHAMPS_PUBLICS} <= cles["fr"]

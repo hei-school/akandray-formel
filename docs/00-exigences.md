@@ -32,8 +32,8 @@ Légende : **P** preuve (Dafny) · **MC** vérification de modèle (TLC, ProVeri
 | E21 | Calendrier des dates limites : tous les 3 à 30 jours, ou tous les mois à la même date | oui | non | faible (visible de tous) | **TP** | F9 | `calendrier.py` |
 | E22 | SMS : J-2, paiement confirmé, retard, tiré au sort | oui (quand) | SNS | faible | TP (déclenchement, idempotence par clé) | — | `traiter_echeances`, boîte d'envoi |
 | E23 | Ton poli et bienveillant, surtout pour les retards ; personne ne doit se sentir humilié | **non** | non | confiance | **Ex + revue humaine** | — | `messages.py`, `test_messages.py -s` |
-| E24 | Application mobile d'abord, rapide en connexion lente, malgache et français | **non** (« rapide ») | non | confiance | **Ex + revue** ; SLO mesuré | F17 | `web/` (29 Kio, sans dépendance) |
-| E25 | Inspirer confiance à des non-initiés | **non** | non | confiance | **revue humaine** | — | — |
+| E24 | Application mobile d'abord, rapide en connexion lente, malgache et français | **non** (« rapide ») | non | confiance | **TP** (navigateur réel) + **Ex + revue** ; SLO mesuré | F17, UI/UX (U1 à U11) | `web/` (34 Kio, sans dépendance), `test_mobile.py` |
+| E25 | Inspirer confiance à des non-initiés | **non** | non | confiance | **revue humaine** | UI/UX | style clair, refus expliqués, recalcul par la page |
 
 ## Exigences ambiguës et choix faits (à valider par le commanditaire)
 

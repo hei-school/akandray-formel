@@ -82,11 +82,15 @@ function bouton(cle, action, classe) {
   return b;
 }
 
+// Ligne de liste lisible sur un petit écran (à la place d'un tableau à plusieurs colonnes).
+const rangee = (gauche, droite, sous, ...suite) => h("div", { class: "rangee" },
+  h("div", { class: "haut" }, h("span", {}, gauche), h("span", {}, droite)), sous ? h("div", { class: "doux" }, sous) : null, ...suite);
+
 // --------------------------------------------------------------------- vues
 const vues = {
   async connexion() {
     afficher(h("h1", {}, t("connexion")), formulaire([
-      ...champ("identifiant", "identifiant", "text", { autocomplete: "username" }),
+      ...champ("identifiant", "identifiant", "text", { autocomplete: "username", autocapitalize: "none", spellcheck: "false" }),
       ...champ("mdp", "mdp", "password", { autocomplete: "current-password" }),
       h("p", {}, h("button", { type: "submit" }, t("connexion")))], async (d) => {
         const r = await appel("POST", "/connexion", { identifiant: d.identifiant, mot_de_passe: d.mdp });
@@ -95,8 +99,8 @@ const vues = {
   },
   async inscription() {
     afficher(h("h1", {}, t("inscription")), formulaire([
-      ...champ("nom", "nom"), ...champ("email", "email", "email"),
-      ...champ("telephone", "telephone", "tel", { placeholder: "032 12 345 67" }),
+      ...champ("nom", "nom", "text", { autocomplete: "name" }), ...champ("email", "email", "email", { autocomplete: "email" }),
+      ...champ("telephone", "telephone", "tel", { placeholder: "032 12 345 67", autocomplete: "tel" }),
       ...champ("mdp", "mdp", "password", { minlength: 10, autocomplete: "new-password" }),
       h("label", { for: "langue_pref" }, t("langue_pref")),
       h("select", { id: "langue_pref", name: "langue" }, h("option", { value: "mg" }, "Malagasy"), h("option", { value: "fr" }, "Français")),
@@ -123,7 +127,7 @@ const vues = {
       admettre.length ? [h("h2", {}, t("a_admettre")), ...admettre] : [],
       invitations.length ? [h("h2", {}, t("invitations")), ...invitations] : [],
       h("h2", {}, t("mes_tontines")), ...tontines,
-      h("p", { class: "ligne" }, h("a", { class: "bouton", href: "#/creer" }, t("creer")), h("a", { href: "#/flux" }, t("flux")), h("a", { href: "#/admin" }, t("admin"))));
+      h("p", {}, h("a", { class: "bouton", href: "#/creer" }, t("creer"))), h("p", { class: "ligne" }, h("a", { href: "#/flux" }, t("flux")), h("a", { href: "#/admin" }, t("admin"))));
   },
   async creer() {
     const choix = h("select", { id: "duree", name: "duree" }, h("option", { value: "mois" }, rythme("mois")),
@@ -137,10 +141,10 @@ const vues = {
     choix.addEventListener("change", ajuster); ajuster();
     afficher(h("h1", {}, t("creer")), message(t("definitif")), formulaire([
       ...champ("nom", "nom_tontine", "text", { maxlength: 60 }),
-      ...champ("montant_min", "montant_min", "number", { min: 100, step: 100 }),
+      ...champ("montant_min", "montant_min", "number", { min: 100, step: 100, inputmode: "numeric" }),
       h("label", { for: "duree" }, t("duree")), choix, ...premiere, aide,
-      ...champ("nb", "nb_membres", "number", { min: AKANDRAY_LIMITES.min_membres, max: AKANDRAY_LIMITES.max_membres, value: AKANDRAY_LIMITES.min_membres }),
-      ...champ("invites", "invites", "textarea", { rows: 6 }),
+      ...champ("nb", "nb_membres", "number", { min: AKANDRAY_LIMITES.min_membres, max: AKANDRAY_LIMITES.max_membres, inputmode: "numeric", value: AKANDRAY_LIMITES.min_membres }),
+      ...champ("invites", "invites", "textarea", { rows: 6, autocapitalize: "none", spellcheck: "false" }),
       h("p", {}, h("button", { type: "submit" }, t("creer")))], async (d) => {
         const r = await appel("POST", "/tontines", { nom: d.nom, montant_min: parseInt(d.montant_min, 10), premiere_echeance: d.premiere,
           duree_echeance: d.duree === "mois" ? "mois" : Number(d.duree),
@@ -151,7 +155,7 @@ const vues = {
   async tontine(id) {
     const v = await appel("GET", "/tontines/" + id);
     const verif = h("div", {});
-    const mes = v.mes_paiements.map((p) => h("tr", {}, h("td", {}, h("code", {}, p.reference)), h("td", {}, t(p.statut))));
+    const mes = v.mes_paiements.map((p) => rangee(h("code", {}, p.reference), t(p.statut)));
     const retards = v.mes_retards.map((r) => message(`${t("retard")} ${r.tour} : ${ar(r.manque)} ${t("manque")}.`));
     // F2/F3 recalculés dans le navigateur, à partir des cotisations visibles
     const controle = (x) => {
@@ -162,29 +166,27 @@ const vues = {
     afficher(h("h1", {}, v.nom), h("p", {}, h("span", { class: "etiquette" }, t("statut_" + v.statut)), " ",
       h("span", { class: "doux" }, `${ar(v.montant_min)} · ${rythme(v.duree_echeance)} · ${t("frais")} ${v.frais_pourcentage} % · ${t("president")} : ${v.president}`)),
       retards,
-      v.statut === "active" ? [h("h2", {}, t("declarer")), formulaire([...champ("reference", "reference", "text", { autocapitalize: "characters" }),
+      v.statut === "active" ? [h("h2", {}, t("declarer")), formulaire([...champ("reference", "reference", "text", { autocapitalize: "characters", autocomplete: "off", spellcheck: "false" }),
         h("p", {}, h("button", { type: "submit" }, t("envoyer")))], async (d) => {
           await appel("POST", `/tontines/${id}/cotisations`, { reference: d.reference }); router();
         })] : [],
-      mes.length ? [h("h2", {}, t("mes_paiements")), h("table", {}, mes)] : [],
+      mes.length ? [h("h2", {}, t("mes_paiements")), mes] : [],
       h("h2", {}, t("cagnotte")), h("p", {}, h("strong", {}, ar(v.cagnotte_en_cours))),
       h("h2", {}, t("membres")), h("ol", {}, v.membres.map((m) => h("li", {}, m.nom))),
       h("h2", {}, t("ordre_tours")), v.tirages.length ? null : h("p", { class: "doux" }, t("ordre_attente")),
-      h("table", {}, v.echeances.map((d, i) => h("tr", {}, h("td", {}, i + 1), h("td", {}, jma(d)),
-        h("td", {}, v.tirages[i] ? v.tirages[i].beneficiaire : "—")))),
-      h("h2", {}, t("versements")), h("table", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, ""), h("th", { class: "n" }, t("brut")), h("th", { class: "n" }, t("frais")), h("th", { class: "n" }, t("net")), h("th", {}, "")),
-        v.versements.map((x) => h("tr", {}, h("td", {}, x.tour), h("td", {}, x.beneficiaire), h("td", { class: "n" }, ar(x.brut)), h("td", { class: "n" }, ar(x.frais)), h("td", { class: "n" }, ar(x.net)),
-          h("td", {}, controle(x) ? h("span", { class: "ok", title: "brut = Σ cotisations, frais = ⌊brut·N/100⌋" }, "✓") : h("span", { class: "alerte" }, "✗"),
-            x.pour_moi && x.reference_orange && !x.confirme ? bouton("confirmer_reception", async () => { await appel("POST", `/tontines/${id}/versements/${x.tour}/confirmation`); router(); }) : null)))),
-      h("h2", {}, t("cotisations")), h("table", {}, v.cotisations.map((c) => h("tr", {}, h("td", {}, c.date), h("td", {}, c.membre), h("td", {}, "#" + c.tour), h("td", { class: "n" }, ar(c.montant))))),
+      v.echeances.map((d, i) => rangee(`${i + 1}. ${v.tirages[i] ? v.tirages[i].beneficiaire : "—"}`, jma(d))),
+      h("h2", {}, t("versements")), v.versements.length ? v.versements.map((x) => rangee(`${x.tour}. ${x.beneficiaire}`,
+        h("span", {}, ar(x.net), " ", controle(x) ? h("span", { class: "ok", title: "brut = Σ cotisations, frais = ⌊brut·N/100⌋" }, "✓") : h("span", { class: "alerte" }, "✗")),
+        `${t("brut")} : ${ar(x.brut)} · ${t("frais")} : ${ar(x.frais)}`,
+        x.pour_moi && x.reference_orange && !x.confirme ? bouton("confirmer_reception", async () => { await appel("POST", `/tontines/${id}/versements/${x.tour}/confirmation`); router(); }) : null)) : h("p", { class: "doux" }, t("aucune")),
+      h("h2", {}, t("cotisations")), v.cotisations.length ? v.cotisations.map((c) => rangee(c.membre, ar(c.montant), `${jma(c.date)} · ${t("tour")} ${c.tour}`)) : h("p", { class: "doux" }, t("aucune")),
       h("h2", {}, t("verifier")), h("p", { class: "doux" }, h("code", {}, v.chaine.tete)),
       bouton("verifier", () => verifierTout(v, verif), "second"), verif);
   },
   async flux() {
     const d = await appel("GET", "/flux");
-    afficher(h("h1", {}, t("flux")), h("table", {}, d.evenements.slice().reverse().map((e) => h("tr", {},
-      h("td", {}, e.date), h("td", {}, e.tontine), h("td", {}, e.type), h("td", {}, e.membre || e.beneficiaire || ""),
-      h("td", { class: "n" }, e.montant != null ? ar(e.montant) : e.net != null ? ar(e.net) : "")))));
+    afficher(h("h1", {}, t("flux")), d.evenements.slice().reverse().map((e) => rangee(t("ev_" + e.type),
+      e.montant != null ? ar(e.montant) : e.net != null ? ar(e.net) : "", [jma(e.date), e.tontine, e.membre || e.beneficiaire].filter(Boolean).join(" · "))));
   },
   async admin() {
     const d = await appel("GET", "/admin/ordres");

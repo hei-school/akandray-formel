@@ -38,7 +38,7 @@ extraire:          ## régénère le Python à partir du Dafny prouvé
 	$(DAFNY) translate py --no-verify --include-runtime --output src/akandray/generated/akandray core/dafny/Akandray.dfy
 
 tests:
-	PYTHONPATH=src $(PY) -m pytest -q tests/unit tests/libres
+	PYTHONPATH=src $(PY) -m pytest -q tests/unit tests/libres tests/navigateur
 
 mutation:
 	scripts/mutation.sh

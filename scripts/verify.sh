@@ -23,6 +23,11 @@ etape "Dafny : preuves F1 F2 F3 F4 F5 (63 obligations)"          $DAFNY verify -
 doit_echouer "Dafny : une spécification vide de sens est signalée"  $DAFNY verify --warn-contradictory-assumptions core/dafny/vacuite/SpecVide.dfy
 etape "Extraction Dafny -> Python à jour"                          sh -c "$DAFNY translate py --no-verify --include-runtime --output .construction/akandray core/dafny/Akandray.dfy >/dev/null && diff -q .construction/akandray-py/Akandray.py src/akandray/generated/akandray-py/Akandray.py"
 etape "Tests de propriétés et exemples (Hypothesis)"            $PY -m pytest -q tests/unit tests/libres
+if [ -n "${CHROME:-}" ] || [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] || command -v google-chrome chromium >/dev/null; then
+  etape "UI/UX : chaque page ouverte aux largeurs de téléphone"   $PY -m pytest -q tests/navigateur
+else
+  echo "UI/UX : affichage sur téléphone                              NON EXÉCUTÉ (Chrome absent)"
+fi
 etape "Audit des dépendances DÉPLOYÉES (pip-audit, Lambdas)"     .venv/bin/pip-audit --progress-spinner off -r requirements-lambda.txt
 
 echo "== Partie II : conception et règles d'accès"

@@ -55,6 +55,6 @@ EventBridge ─► λ sync_vola ──► faux Vola        λ versement ──�
 | [src/akandray/lambdas/](src/akandray/lambdas) | les 7 Lambdas |
 | [models/](models) | TLA+, Cedar (référence + preuve d'équivalence), ProVerif |
 | [db/](db) | schéma PostgreSQL et tests pgTAP |
-| [tests/](tests) | propriétés, libres (comparaison de mutation), intégration, bout en bout |
+| [tests/](tests) | propriétés, libres (comparaison de mutation), intégration, bout en bout, affichage sur téléphone |
 | [infra/](infra) | docker-compose, déploiement LocalStack, politiques IAM |
-| [web/](web) | application mobile d'abord, malgache/français, 29 Kio |
+| [web/](web) | application mobile d'abord, malgache/français, toujours claire, 34 Kio (règles : section UI/UX de la spécification) |
