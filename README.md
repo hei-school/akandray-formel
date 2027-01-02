@@ -24,7 +24,7 @@ Limites réglables d'une tontine, à définir avant `make deployer` :
 |---|---|---|
 | `PREMIERE_ECHEANCE_MIN_JOURS` | première échéance au plus tôt : nombre de jours après aujourd'hui (1 à 365) | 14 |
 | `PREMIERE_ECHEANCE_MAX_MOIS` | première échéance au plus tard : nombre de mois après aujourd'hui (1 à 60) | 12 |
-| `NB_MEMBRES_MIN` | nombre minimal de membres (2 à 20) | 5 |
+| `NB_MEMBRES_MIN` | nombre minimal de membres (2 à 20) | 3 |
 | `NB_MEMBRES_MAX` | nombre maximal de membres (2 à 20) | 10 |
 
 Le nombre de membres fixe aussi les frais (N %) et la durée (N mois) : 20 membres = 20 % de frais.

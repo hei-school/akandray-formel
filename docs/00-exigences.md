@@ -11,14 +11,14 @@ Légende : **P** preuve (Dafny) · **MC** vérification de modèle (TLC, ProVeri
 |---|---|---|---|---|---|---|---|
 | E1 | Chaque membre reçoit la cagnotte une fois et une seule | oui | non | argent, confiance | **P** + TP + C | F1 | `Akandray.dfy`, index `tirage_par_*` |
 | E2 | L'argent n'est jamais perdu ni compté deux fois | oui | non | argent | **P** + MC + TP + C | F2, F5, F6 | `Akandray.dfy`, `VolaSync.tla`, `credit_reference_unique` |
-| E3 | Frais = N % (5 à 10 % par défaut, prouvé de 2 à 20) à chaque versement | oui | non | argent | **P** + TP | F3 | `Fee`, `FeeBounds` |
+| E3 | Frais = N % (3 à 10 % par défaut, prouvé de 2 à 20) à chaque versement | oui | non | argent | **P** + TP | F3 | `Fee`, `FeeBounds` |
 | E4 | Retard : le versement a lieu quand même ; régularisation = minimum manqué + suivant | oui, après un **choix** (dette cumulative) | non | argent, confiance | **P** + TP | F4 | `Late`, `RegularizationClearsArrears` |
 | E5 | Tirage au sort parmi ceux qui n'ont pas reçu, à l'échéance, jamais avant | partiellement | oui (balise publique d'aléa) | confiance | **P** (appartenance) + **B** drand (imprévisibilité) + TP (uniformité) | F8 | `TryPayout`, `tirage.py`, H-BAL-* |
 | E6 | Personne ne peut connaître ni choisir le bénéficiaire avant le tirage | oui comme hypothèse | oui (drand) | confiance | **B** + spécification d'usage (ronde = fonction publique de l'échéance) | F8 | H-BAL-1/2 |
 | E7 | Le membre déclare la référence Orange ; Akandray vérifie avec Vola (jusqu'à un jour) | oui | Vola = brique HEI | argent | **MC** (protocole) + TP (lecteur) | F5, F6, F7, F16, F18 | `VolaSync.tla`, ProVerif, `vola.py` |
 | E8 | Un membre qui voit la référence d'un autre ne peut pas se la faire créditer | oui | non | argent | **MC** (TLC) + TP | F7 **faible** | **Partiel** : vrai seulement si le payeur déclare en premier (`decision_sync.py`) ; Vola ne dit pas qui a payé |
 | E9 | Vola ne sert qu'à recevoir ; versement manuel avec enregistrement de la référence ; confirmation par le bénéficiaire | oui | non | argent | TP + **Éq** (qui peut enregistrer/confirmer) | F10 | `api.py`, `policies.cedar` |
-| E10 | Nombre de membres 5..10 par défaut, réglable dans 2..20 ; nom, minimum, N définitifs | oui | non | confiance | **Éq** + **C** + TP | F14, F15 | `un_creation_par_chaine`, φ(modifier)=⊥ |
+| E10 | Nombre de membres 3..10 par défaut, réglable dans 2..20 ; nom, minimum, N définitifs | oui | non | confiance | **Éq** + **C** + TP | F14, F15 | `un_creation_par_chaine`, φ(modifier)=⊥ |
 | E11 | Seul le trésorier admet, tant qu'il reste des places ; démarrage à N ; personne ne rejoint ni ne quitte ensuite | oui | non | confiance | **Éq** + **C** + TP | F10, F15 | `policies.cedar`, `evenement_regles` |
 | E12 | Le trésorier n'a aucun autre droit, ne voit rien de plus | oui | non | confiance | **Éq** | F10 | équivalence Cedar (le trésorier non membre ne voit rien) |
 | E13 | Toutes les invitations à la création, aucune ensuite | oui | non | faible | TP | — | `creer_tontine` (aucune route d'invitation ultérieure) |

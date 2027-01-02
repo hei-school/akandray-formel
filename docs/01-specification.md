@@ -11,7 +11,7 @@ Les hypothèses sur les fournisseurs (H-…) sont dans [02-hypotheses.md](02-hyp
 | Sorte | Sens |
 |---|---|
 | `Membre`, `Utilisateur` | personnes inscrites (`Membre(T) ⊆ Utilisateur`) |
-| `Tontine` | une tontine `T` ; `N(T) ∈ 2..20` (domaine prouvé ; plage proposée réglable, 5..10 par défaut), `min(T) ∈ ℕ` |
+| `Tontine` | une tontine `T` ; `N(T) ∈ 2..20` (domaine prouvé ; plage proposée réglable, 3..10 par défaut), `min(T) ∈ ℕ` |
 | `Tour` | `1..N(T)` ; le tour `N(T)+1` désigne « après la fin » |
 | `Crédit` | une cotisation confirmée : `ref(c)`, `membre(c)`, `montant(c) ∈ ℕ⁺`, `tour(c)`, `payé_le(c)` |
 | `Versement` | `(tour, bén, brut, frais, net)` |
@@ -53,7 +53,7 @@ et, à tout instant (partie sûreté) :
 ∀T,k. 2 ≤ N(T) ≤ 20 ∧ frais(T,k) = ⌊brut(T,k) · N(T) / 100⌋
        ∧ 100·frais ≤ N·brut < 100·(frais+1) ∧ frais ≤ brut
 ```
-- **Réglage** : `NB_MEMBRES_MIN` et `NB_MEMBRES_MAX` (5 et 10 par défaut) restreignent N à la création, sans sortir de 2..20.
+- **Réglage** : `NB_MEMBRES_MIN` et `NB_MEMBRES_MAX` (3 et 10 par défaut) restreignent N à la création, sans sortir de 2..20.
   N étant aussi le taux, élargir la plage élargit les frais : N = 20 donne 20 %. C'est un choix humain.
 - **Traduction** : `Fee`, `FeeBounds`. **Vérifié par** : Dafny ; `test_F3_frais` ; navigateur du membre (recalcul dans [web/app.js](../web/app.js)).
 

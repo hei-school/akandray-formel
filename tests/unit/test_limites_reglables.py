@@ -50,13 +50,13 @@ def test_bornes_exactes(env, jours, derniere):
 
 @pytest.mark.parametrize("env", [{MIN: "0"}, {MIN: "-3"}, {MIN: ""}, {MIN: "14 jours"}, {MIN: "1.5"}, {MIN: "366"},
                                  {MAX: "0"}, {MAX: "61"}, {MAX: "un"}, {MIN: "60", MAX: "1"},
-                                 {NMIN: "1"}, {NMAX: "21"}, {NMAX: ""}, {NMIN: "11"}, {NMAX: "4"}])
+                                 {NMIN: "1"}, {NMAX: "21"}, {NMAX: ""}, {NMIN: "11"}, {NMAX: "2"}])
 def test_valeur_incorrecte_refusee_au_chargement(env):
     r = essayer(env)
     assert r.returncode != 0 and re.search("ValueError: (PREMIERE_ECHEANCE|NB_MEMBRES)_", r.stderr)
 
 
-@pytest.mark.parametrize("env, mini, maxi", [({}, 5, 10), ({NMIN: "2", NMAX: "20"}, 2, 20), ({NMIN: "7", NMAX: "7"}, 7, 7)])
+@pytest.mark.parametrize("env, mini, maxi", [({}, 3, 10), ({NMIN: "2", NMAX: "20"}, 2, 20), ({NMIN: "7", NMAX: "7"}, 7, 7)])
 def test_nombre_de_membres(env, mini, maxi):
     r = essayer(env, mini - 1, mini, maxi, maxi + 1)
     assert r.stdout.split() == ["nb_membres_invalide", "ok", "ok", "nb_membres_invalide"], r.stderr

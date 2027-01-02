@@ -92,7 +92,7 @@ module Akandray {
 
   // ------------------------------------------------------------------
   // F3 — Frais : pourcentage = durée de la tontine en mois = N
-  // 2..20 est le domaine PROUVÉ ; la plage proposée aux membres (5..10 par défaut) est un
+  // 2..20 est le domaine PROUVÉ ; la plage proposée aux membres (3..10 par défaut) est un
   // réglage de déploiement, toujours inclus dans ce domaine (src/akandray/core/tontine.py).
   // ------------------------------------------------------------------
 

@@ -53,7 +53,7 @@ DELAI_DEMARRAGE = ECHEANCE_MIN_JOURS * JOUR
 
 # Nombre de membres N, réglable DANS le domaine prouvé 2..20 (ValidN, Akandray.dfy).
 # Attention : N est aussi le pourcentage de frais (F3) et la durée en mois. Ne vaut qu'à la création.
-NB_MEMBRES_MIN = limite_reglable("NB_MEMBRES_MIN", 5, 2, 20)
+NB_MEMBRES_MIN = limite_reglable("NB_MEMBRES_MIN", 3, 2, 20)
 NB_MEMBRES_MAX = limite_reglable("NB_MEMBRES_MAX", 10, 2, 20)
 if NB_MEMBRES_MIN > NB_MEMBRES_MAX:
     raise ValueError(f"NB_MEMBRES_MIN ({NB_MEMBRES_MIN}) dépasse NB_MEMBRES_MAX ({NB_MEMBRES_MAX})")

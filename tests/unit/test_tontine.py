@@ -72,7 +72,7 @@ def test_creation_parametres_definitifs_et_tresorier_membre():
         assert t not in types_modifiant
 
 
-@pytest.mark.parametrize("n", [4, 11, 0, "5"])
+@pytest.mark.parametrize("n", [2, 11, 0, "5"])
 def test_nb_membres_hors_bornes(n):
     with pytest.raises(T.Refus):
         T.creer_tontine("t", "u", set(), "x", 1000, date(2026, 12, 15), n,
@@ -265,10 +265,10 @@ def test_annulation_d_une_execution_erronee():
 
 
 @settings(max_examples=60, deadline=None)
-@given(st.integers(5, 10), st.lists(st.lists(st.integers(0, 30_000), min_size=10, max_size=10), min_size=10,
+@given(st.integers(3, 10), st.lists(st.lists(st.integers(0, 30_000), min_size=10, max_size=10), min_size=10,
                                     max_size=10))
 def test_propriete_cycle_complet_aleatoire(n, montants):
-    """F1 + F2 sur des tontines aléatoires de 5 à 10 membres avec paiements irréguliers."""
+    """F1 + F2 sur des tontines aléatoires de 3 à 10 membres avec paiements irréguliers."""
     m = Monde(n=n, montant_min=5_000)
     m.remplir()
     e = m.etat()
