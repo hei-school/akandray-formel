@@ -26,6 +26,7 @@ def trace(evs, chaine=CH):
 BASE = [("creation", {"nb_membres": 5}), ("admission", {"membre": "a"}),
         ("declaration", {"declaration_id": "d1", "membre": "a", "reference": "R1", "at": 0}),
         ("credit", {"declaration_id": "d1", "membre": "a", "reference": "R1", "montant": 100, "tour": 1, "at": 1}),
+        *(("tirage", {"tour": k, "beneficiaire": b}) for k, b in enumerate("abcde", 1)),
         ("ordre_versement", {"tour": 1, "beneficiaire": "a", "brut": 100, "frais": 5, "net": 95})]
 
 
@@ -77,3 +78,14 @@ def test_F16_appel_vola_sans_declaration_detecte():
 def test_F6_bornee_detectee():
     t = BASE[:3]
     assert any(e.startswith("F6") for e in V.verifier(trace(t), maintenant=31 * 86400))
+
+
+def test_F8_versement_hors_de_l_ordre_detecte():
+    t = BASE[:-1] + [("ordre_versement", {**BASE[-1][1], "beneficiaire": "b"})]
+    assert any("hors de l'ordre" in e for e in V.verifier(trace(t)))
+    assert any("hors de l'ordre" in e for e in V.verifier(trace(BASE[:4] + BASE[-1:])))    # aucun ordre tiré
+
+
+def test_F8_ordre_incomplet_ou_retire_apres_versement_detecte():
+    assert any("incomplet" in e for e in V.verifier(trace(BASE[:-2] + BASE[-1:])))
+    assert any("incomplet" in e for e in V.verifier(trace(BASE[:-2] + [BASE[-1], BASE[-2]])))

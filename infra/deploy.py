@@ -53,7 +53,7 @@ LAMBDAS = {
     "notifications": ("notifications", 256, 120, {"EMAIL_EXPEDITEUR": "notifications@akandray.local"}),
     "ancrage": ("ancrage", 256, 120, {"BUCKET_ANCRES": "akandray-ancres"}),
 }
-PLANIFICATION = {"sync_vola": "rate(1 hour)", "versement": "rate(1 hour)", "notifications": "rate(5 minutes)",
+PLANIFICATION = {"sync_vola": "rate(1 hour)", "versement": "rate(5 minutes)", "notifications": "rate(5 minutes)",
                  "ancrage": "rate(5 minutes)"}
 
 

@@ -1,4 +1,4 @@
-"""F8 — tirage : graine publique, ronde postérieure à l'échéance, uniformité (statistique)."""
+"""F8 — ordre des tours : graine publique, ronde postérieure au démarrage, uniformité (statistique)."""
 import math
 import uuid
 from collections import Counter
@@ -48,3 +48,31 @@ def test_changer_l_alea_change_le_beneficiaire_parfois():
     vus = {R.verser(tirage.graine("t", 1, 1, f"{i:064x}"))[1].beneficiaire for i in range(200)}
     assert len(vus) == 5
     assert not math.isnan(len(vus))
+
+
+aleas = st.text("0123456789abcdef", min_size=64, max_size=64)
+
+
+@given(st.integers(GENESE, GENESE + 10**9))
+def test_ronde_du_demarrage_laisse_la_marge(t):
+    r = tirage.ronde_du_demarrage(t, GENESE, PERIODE)
+    assert tirage.MARGE < tirage.instant_ronde(r, GENESE, PERIODE) - t <= tirage.MARGE + PERIODE
+
+
+@given(st.integers(2, 20), st.integers(1), aleas)
+def test_ordre_des_tours_est_une_permutation(n, ronde, alea):
+    membres = [f"m{i}" for i in range(n)]
+    o = tirage.ordre_des_tours("t", membres, ronde, alea)
+    assert sorted(b for b, _ in o) == sorted(membres)
+    for k, (b, restants) in enumerate(o):
+        assert restants == [m for m in membres if m not in {x for x, _ in o[:k]}] and b in restants
+    assert o == tirage.ordre_des_tours("t", membres, ronde, alea)
+
+
+def test_uniformite_des_ordres_khi2():
+    """Les 24 ordres de 4 membres sont équiprobables. Seuil 49,73 = quantile 0,999 à 23 ddl."""
+    N = 24_000
+    c = Counter("".join(b for b, _ in tirage.ordre_des_tours("t", list("abcd"), i, f"{i:064x}")) for i in range(N))
+    assert len(c) == 24
+    khi2 = sum((x - N / 24) ** 2 / (N / 24) for x in c.values())
+    assert khi2 < 49.73, khi2

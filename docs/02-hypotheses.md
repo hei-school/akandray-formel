@@ -15,8 +15,8 @@ constatées dans le code de Vola le 1er janvier 2027 : ce n'est pas un engagemen
 | H-VOLA-6 | API de [vola-api.yml](vola-api.yml), extrait de `doc/api.yml` de Vola | spécification de Vola ; codes 404 et 401 : *(code lu)* | lecteur, faux Vola | Revoir `vola.py` et le faux Vola |
 | H-VOLA-7 | `pspPayment.creationInstant` est l'instant réel du paiement | *(supposé)*, **douteux** : Vola lit l'heure d'Orange comme de l'UTC. Si Orange donne l'heure de Madagascar (UTC+3), l'instant est trop tardif de 3 h | tour d'un crédit, retards (F4) | Un paiement fait dans les 3 h avant l'échéance compte pour le tour suivant. **À vérifier sur un vrai paiement** |
 | H-VOLA-8 | Vola ne relève que le compte marchand d'Akandray | *(supposé)* : l'API ne dit pas quel compte a été crédité | `decider` | Un paiement fait à un autre marchand serait crédité |
-| H-BAL-1 | `∀r,t. t < instant(r) → valeur(r) inconnue de tous` | drand, League of Entropy (seuil t-de-n) | F8 | Le bénéficiaire devient prévisible |
-| H-BAL-2 | personne, Akandray compris, ne choisit `valeur(r)` | drand (signature à seuil) | F8 | Akandray pourrait choisir le bénéficiaire |
+| H-BAL-1 | `∀r,t. t < instant(r) → valeur(r) inconnue de tous` | drand, League of Entropy (seuil t-de-n) | F8 | L'ordre des tours devient prévisible avant le démarrage |
+| H-BAL-2 | personne, Akandray compris, ne choisit `valeur(r)` | drand (signature à seuil) | F8 | Akandray pourrait choisir l'ordre des tours |
 | H-AWS-1 | une Lambda peut être tuée à tout moment ; deux invocations planifiées peuvent se chevaucher | documentation Lambda/EventBridge (« at least once ») | TLA+ `Panne`, `Workers` | — (c'est le cas défavorable) |
 | H-AWS-2 | le traitement d'une déclaration donnée n'est pas interrompu indéfiniment (équité forte par déclaration) | hypothèse raisonnable ; **ajoutée après deux contre-exemples de TLC** | F6 (vivacité) | Une déclaration peut rester sans réponse |
 | H-AWS-3 | S3 Object Lock COMPLIANCE : aucune suppression avant l'échéance, même par le compte racine | documentation S3 | ancrage (F13) | Un administrateur pourrait réécrire la chaîne ET l'ancre |

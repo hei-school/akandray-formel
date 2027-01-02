@@ -33,7 +33,7 @@ function h(tag, attrs, ...enfants) {
   return e;
 }
 const ar = (n) => new Intl.NumberFormat(langue === "fr" ? "fr-FR" : "fr-FR").format(n) + " Ar";
-function afficher(...noeuds) { $app.replaceChildren(...noeuds); window.scrollTo(0, 0); }
+function afficher(...noeuds) { $app.replaceChildren(...noeuds.flat(Infinity).filter((n) => n != null)); window.scrollTo(0, 0); }
 function message(texte, classe) { return h("p", { class: "message " + (classe || "") }, texte); }
 
 async function appel(methode, chemin, corps) {
@@ -169,7 +169,9 @@ const vues = {
       mes.length ? [h("h2", {}, t("mes_paiements")), h("table", {}, mes)] : [],
       h("h2", {}, t("cagnotte")), h("p", {}, h("strong", {}, ar(v.cagnotte_en_cours))),
       h("h2", {}, t("membres")), h("ol", {}, v.membres.map((m) => h("li", {}, m.nom))),
-      h("h2", {}, t("echeances")), h("ol", {}, v.echeances.map((d) => h("li", {}, d))),
+      h("h2", {}, t("ordre_tours")), v.tirages.length ? null : h("p", { class: "doux" }, t("ordre_attente")),
+      h("table", {}, v.echeances.map((d, i) => h("tr", {}, h("td", {}, i + 1), h("td", {}, jma(d)),
+        h("td", {}, v.tirages[i] ? v.tirages[i].beneficiaire : "—")))),
       h("h2", {}, t("versements")), h("table", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, ""), h("th", { class: "n" }, t("brut")), h("th", { class: "n" }, t("frais")), h("th", { class: "n" }, t("net")), h("th", {}, "")),
         v.versements.map((x) => h("tr", {}, h("td", {}, x.tour), h("td", {}, x.beneficiaire), h("td", { class: "n" }, ar(x.brut)), h("td", { class: "n" }, ar(x.frais)), h("td", { class: "n" }, ar(x.net)),
           h("td", {}, controle(x) ? h("span", { class: "ok", title: "brut = Σ cotisations, frais = ⌊brut·N/100⌋" }, "✓") : h("span", { class: "alerte" }, "✗"),
@@ -208,7 +210,7 @@ async function verifierTout(v, zone) {
     const a = j.maillons[v.chaine.ancre.seq - 1];
     ok = !!a && a.empreinte === v.chaine.ancre.empreinte;
   }
-  let tirages = true;           // F8 : bénéficiaire = restants[graine mod |restants|]
+  let tirages = true;           // F8 : ordre des tours, bénéficiaire = restants[graine mod |restants|]
   for (const x of v.tirages) {
     const base = `akandray/tirage/v1|${v.id}|${x.tour}|${x.ronde_balise}|${x.alea}`;
     const g = BigInt("0x" + (await sha256hex(base + "|1")) + (await sha256hex(base + "|2")));

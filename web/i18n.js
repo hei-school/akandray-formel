@@ -25,7 +25,8 @@ window.T = {
     retard: "Mbola tsy voaray ny anjaranao amin'ny fihodinana", manque: "azonao onitra miaraka amin'ny manaraka",
     statut_en_attente: "Miandry mpikambana", statut_active: "Mandeha", statut_terminee: "Vita", statut_expiree: "Lany daty",
     admin: "Fitantanana", ordres: "Vola halefa", ref_orange: "Laharan'ny fandefasana Orange",
-    erreur: "Nisy olana. Andramo indray azafady.", tirage_ok: "Voamarina ny fisafidianana (balise publique)",
+    erreur: "Nisy olana. Andramo indray azafady.", tirage_ok: "Mifanaraka amin'ny kajy ny filaharana",
+    ordre_tours: "Filaharan'ny mpahazo vola", ordre_attente: "Hatao antsapaka ny filaharana, minitra vitsy aorian'ny fanombohan'ny tontine.",
     tresorier: "Mpitahiry", ma_tontine: "Ahy"
   },
   fr: {
@@ -52,7 +53,8 @@ window.T = {
     retard: "Votre cotisation n'a pas encore été reçue pour le tour", manque: "à régulariser avec la prochaine",
     statut_en_attente: "En attente de membres", statut_active: "En cours", statut_terminee: "Terminée", statut_expiree: "Expirée",
     admin: "Administration", ordres: "Versements à effectuer", ref_orange: "Référence de l'envoi Orange",
-    erreur: "Un problème est survenu. Merci de réessayer.", tirage_ok: "Tirage vérifié (balise publique)",
+    erreur: "Un problème est survenu. Merci de réessayer.", tirage_ok: "Ordre des tours conforme au calcul du tirage",
+    ordre_tours: "Ordre des tours", ordre_attente: "L'ordre sera tiré au sort quelques minutes après le démarrage de la tontine.",
     tresorier: "Trésorier", ma_tontine: "Moi"
   }
 };

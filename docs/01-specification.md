@@ -113,18 +113,23 @@ renvoie le numéro du payeur.
 - **Traduction** : `Correspondance` (TLA+) ; `premieres_declarations` ne transmet à Vola que la première déclaration, `decider` vérifie `email(réponse) = email(déclarant)` ([src/akandray/core/decision_sync.py](../src/akandray/core/decision_sync.py)).
 - **Vérifié par** : TLC (`sans_ordre` doit violer `Correspondance` ; `sans_payeur` montre que `CorrespondanceForte` est fausse) ; `test_F7_*` ; e2e (référence déclarée après son payeur). Les modèles ProVerif portent sur la forme forte (voir leur en-tête).
 
-## F8 — Tirage
+## F8 — Ordre des tours
 
+L'ordre complet est tiré une seule fois, au démarrage, et visible de tous les membres (décision du 2 janvier 2027).
 ```
-bén(T,k) = restants(T,k)[ H(balise(ronde(échéance(T,k))) ‖ T ‖ k) mod |restants(T,k)| ]
+r(T)     = première ronde de la balise émise strictement après démarrage(T) + 60 s
+bén(T,k) = restants(T,k)[ H(balise(r(T)) ‖ T ‖ k) mod |restants(T,k)| ]          pour k = 1..N, tous ensemble
 restants(T,k) = [m ∈ Membres(T) dans l'ordre d'admission : ∀j<k. bén(T,j) ≠ m]
-ronde(t) = première ronde de la balise émise strictement après t
+k ↦ bén(T,k) est une bijection de 1..N vers Membres(T)
+∀k. bénéficiaire_payé(T,k) = bén(T,k)                       après le démarrage, plus aucun hasard
 ```
-L'imprévisibilité (« personne ne peut connaître ni choisir le bénéficiaire avant le
-tirage ») **n'est pas prouvable** dans le système : elle découle des hypothèses
-H-BAL-1/2 sur la balise publique (drand). Ce qui est prouvé : le choix est une
-**fonction publique** de données fixées d'avance et d'une valeur publiée après l'échéance.
-- **Vérifié par** : Dafny (`b ∈ restants`) ; `test_ronde_emise_strictement_apres_l_instant` ; khi² (uniformité, test statistique) ; recalcul par le navigateur du membre.
+Personne ne peut connaître ni choisir l'ordre **avant que le groupe soit complet** : ce n'est **pas prouvable**
+dans le système, cela découle des hypothèses H-BAL-1/2 sur la balise publique (drand). L'ordre est une
+**fonction publique** de données fixées au démarrage et d'une valeur publiée ensuite.
+- **Limite** : l'application ne vérifie pas la signature de drand, et le navigateur recalcule l'ordre avec la valeur
+  fournie par le serveur. Détecter une valeur inventée demande de la comparer soi-même à celle de drand.
+- **Vérifié par** : Dafny (`b ∈ restants` à chaque versement) ; index `tirage_par_tour` et `tirage_par_beneficiaire` ;
+  [tests/unit/test_tirage.py](../tests/unit/test_tirage.py) (permutation, khi²) ; `test_F8_*` ; recalcul par le navigateur du membre.
 
 ## F9 — Calendrier
 

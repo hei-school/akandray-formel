@@ -374,7 +374,7 @@ module Akandray {
     assert y in Remaining(members, done);
   }
 
-  // Index tiré : seed est dérivé de la balise publique (voir F8), réduit modulo |restants|.
+  // Index tiré : seed désigne le membre prévu par l'ordre des tours (voir F8), réduit modulo |restants|.
   function DrawIndex(seed: nat, count: nat): nat
     requires count > 0
   {

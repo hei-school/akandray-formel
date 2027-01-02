@@ -119,6 +119,13 @@ def test_scenario_complet(env):
     texte = json.dumps(flux, ensure_ascii=False)
     assert f"Tontine {suffixe}" not in texte and not any(g["id"] in texte for g in membres)
 
+    # --- Ordre des tours : tiré une fois juste après le démarrage, connu de tous, puis définitif (F8)
+    _, err = invoquer("versement", maintenant=int(time.time()) + 120)
+    assert not err
+    s, vue = api(env, "GET", f"/tontines/{tid}", membres[4]["jeton"])
+    ordre = [t["beneficiaire_id"] for t in vue["tirages"]]
+    assert sorted(ordre) == sorted(g["id"] for g in membres) and vue["versements"] == []
+
     lim = calendrier.instants_limites(premiere, 5)
     ref_victime = payer(membres[2]["tel"], 10000, iso(lim[0] - JOUR))
 
@@ -183,6 +190,8 @@ def test_scenario_complet(env):
     assert vue["statut"] == "terminee"
     assert vue["mes_retards"] == [{"tour": 1, "manque": 10000}]        # pas de nouveau retard après régularisation
     assert sorted(t["beneficiaire_id"] for t in vue["tirages"]) == sorted(g["id"] for g in membres)   # F1
+    assert [t["beneficiaire_id"] for t in vue["tirages"]] == ordre                                    # F8
+    assert [v["beneficiaire"] for v in vue["versements"]] == [t["beneficiaire"] for t in vue["tirages"]]
     assert [v["brut"] for v in vue["versements"]] == [40000, 60000, 50000, 50000, 50000]
     assert all(v["frais"] == v["brut"] * 5 // 100 for v in vue["versements"])                        # F3
 

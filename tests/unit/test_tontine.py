@@ -10,7 +10,7 @@ from datetime import date
 import pytest
 from hypothesis import given, settings, strategies as st
 
-from akandray.core import calendrier, tontine as T
+from akandray.core import calendrier, tirage, tontine as T
 from akandray.core.vola import TransactionVola
 
 GEN, PER = 1_692_803_367, 3
@@ -314,3 +314,41 @@ def test_ancienne_tontine_sans_duree_reste_mensuelle():
 def test_duree_invalide_refusee():
     with pytest.raises(T.Refus, match="duree_invalide"):
         Monde(duree=2)
+
+
+def _payer_tout(m, sauf_tour=None):
+    e = m.etat()
+    for k in range(1, e.nb_membres + 1):
+        for u in m.users:
+            if k != sauf_tour:
+                m.payer(u, 10_000, e.limite(k) - 1000)
+        m.echeance(e.limite(k) + 60)
+
+
+def test_F8_ordre_connu_au_depart_puis_suivi():
+    m = Monde(n=5)
+    m.remplir()
+    e = m.etat()
+    assert e.tirages == {}
+    publiee = tirage.instant_ronde(tirage.ronde_du_demarrage(e.demarree_le, GEN, PER), GEN, PER)
+    m.echeance(publiee - 1)
+    assert m.etat().tirages == {}                      # la valeur n'existe pas encore
+    m.echeance(publiee)
+    ordre = [t["beneficiaire"] for _, t in sorted(m.etat().tirages.items())]
+    assert sorted(ordre) == sorted(m.users) and m.etat().versements == []
+    m.echeance(publiee + 300)
+    _payer_tout(m, sauf_tour=3)                        # un tour sans cotisation ne change pas l'ordre
+    e = m.etat()
+    assert [v.beneficiaire for v in e.versements] == ordre and e.statut == "terminee"
+    assert sum(t == "tirage" for t, _ in m.evs) == 5   # jamais retiré
+
+
+def test_F8_balise_muette_rien_n_est_tire_ni_verse():
+    m = Monde(n=3)
+    m.remplir()
+    e = m.etat()
+    r = T.traiter_echeances(e, e.limite(1) + 60, lambda ronde: None, GEN, PER)
+    assert not any(t in ("tirage", "ordre_versement") for t, _ in r.evenements)
+    m.echeance(e.limite(1) + 3600)                     # la balise revient : l'ordre, puis le versement dû
+    e = m.etat()
+    assert len(e.tirages) == 3 and [v.beneficiaire for v in e.versements] == [e.tirages[1]["beneficiaire"]]

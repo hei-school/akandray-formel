@@ -98,6 +98,14 @@ def verifier(rows, appels_vola=None, maintenant=None):
             brut = sum(d["montant"] for d in cr if d["tour"] == o["tour"])
             if o["brut"] != brut or o["frais"] != brut * n // 100 or o["net"] + o["frais"] != brut:
                 echecs.append(f"F3 : ordre du tour {o['tour']} de {ch} incohérent")
+        # F8 : l'ordre est tiré en une fois, avant tout versement, et les versements le suivent
+        ordre = {d["tour"]: d["beneficiaire"] for t, d in evs if t == "tirage"}
+        types = [t for t, _ in evs]
+        if ordre and (sorted(ordre) != list(range(1, n + 1)) or
+                      ("ordre_versement" in types and types.index("ordre_versement") < len(types) - 1 - types[::-1].index("tirage"))):
+            echecs.append(f"F8 : ordre des tours incomplet ou tiré après un versement dans {ch}")
+        if any(ordre.get(o["tour"]) != o["beneficiaire"] for o in ordres):
+            echecs.append(f"F8 : versement hors de l'ordre des tours dans {ch}")
         if any(t == "terminaison" for t, _ in evs):
             membres = [d["membre"] for t, d in evs if t == "admission"]
             c = Counter(d["beneficiaire"] for t, d in evs if t == "tirage")

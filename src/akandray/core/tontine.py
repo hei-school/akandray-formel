@@ -133,7 +133,8 @@ class EtatTontine:
     declarations: dict[str, Declaration] = field(default_factory=dict)
     credits: list[Credit] = field(default_factory=list)
     credit_declaration: dict[str, str] = field(default_factory=dict)   # référence -> declaration_id
-    tirages: dict[int, dict] = field(default_factory=dict)
+    demarree_le: int | None = None
+    tirages: dict[int, dict] = field(default_factory=dict)              # tour -> tirage, tous au démarrage
     versements: list[Versement] = field(default_factory=list)
     executions: dict[int, str] = field(default_factory=dict)            # tour -> référence Orange
     confirmations: set[int] = field(default_factory=set)
@@ -178,7 +179,7 @@ def etat_depuis_evenements(evenements: list[tuple[str, dict]]) -> EtatTontine:
             inv = e.invitations[d["invitation_id"]]
             inv.reponse, inv.utilisateur = d["accepte"], d["utilisateur"]
         elif type_ == "demarrage":
-            e.statut = "active"
+            e.statut, e.demarree_le = "active", d["at"]
         elif type_ == "expiration":
             e.statut = "expiree"
         elif type_ == "terminaison":
@@ -298,7 +299,7 @@ def repondre_invitation(e: EtatTontine, invitation_id: str, utilisateur: str, ac
     if e.statut != "en_attente":
         raise Refus("tontine_deja_demarree")
     if maintenant > e.limite(1) - DELAI_DEMARRAGE:
-        # B4 (séance 2) : le statut ne passe à « expirée » qu'au passage horaire de l'échéancier ;
+        # B4 (séance 2) : le statut ne passe à « expirée » qu'au passage périodique de l'échéancier ;
         # on ne s'y fie pas, on vérifie la date, comme dans `admettre`.
         raise Refus("admissions_closes")
     inv = e.invitations.get(invitation_id)
@@ -389,7 +390,7 @@ def observer_vola(e: EtatTontine, declaration_id: str, observation: TransactionV
 
 
 def traiter_echeances(e: EtatTontine, maintenant: int, balise, genese: int, periode: int) -> Resultat:
-    """Expiration, versements dus, retards, rappels. `balise(ronde)` renvoie l'aléa hex ou None."""
+    """Expiration, ordre des tours, versements dus, retards, rappels. `balise(ronde)` renvoie l'aléa hex ou None."""
     r = Resultat()
     if e.statut == "en_attente":
         if maintenant > e.limite(1) - DELAI_DEMARRAGE:   # B3 : elle ne peut plus démarrer à temps
@@ -398,22 +399,29 @@ def traiter_echeances(e: EtatTontine, maintenant: int, balise, genese: int, peri
     if e.statut != "active" and e.statut != "terminee":
         return r
     R = e.registre()
+    ordre = {k: t["beneficiaire"] for k, t in e.tirages.items()}
+    # 0. Ordre des tours : tiré une seule fois, juste après le démarrage (F8)
+    if e.statut == "active" and not ordre:
+        ronde = tirage.ronde_du_demarrage(e.demarree_le, genese, periode)
+        alea = balise(ronde) if maintenant >= tirage.instant_ronde(ronde, genese, periode) else None
+        if alea is not None:       # sinon la balise n'a pas encore publié : on réessaiera
+            for k, (b, restants) in enumerate(tirage.ordre_des_tours(e.id, e.membres, ronde, alea), 1):
+                ordre[k] = b
+                r.ev("tirage", {"tour": k, "beneficiaire": b, "ronde_balise": ronde, "alea": alea,
+                                "restants": restants, "at": maintenant})
     # 1. Versements dus (dans l'ordre des tours)
-    if e.statut == "active":
+    if e.statut == "active" and ordre:
         while len(R.versements) < e.nb_membres:
             k = R.tour_ouvert()
             lim = e.limite(k)
             if maintenant < lim:
                 break
-            ronde = tirage.ronde_balise(lim, genese, periode)
-            alea = balise(ronde)
-            if alea is None:
-                break      # la balise n'a pas encore publié : on réessaiera
+            # Le module prouvé paie restants[graine mod |restants|] : la position du membre prévu le désigne,
+            # et F1 (jamais deux fois le même) reste garantie par la preuve, pas par la liste.
             restants = [m for m in e.membres if m not in {v.beneficiaire for v in R.versements}]
-            g = tirage.graine(e.id, k, ronde, alea)
-            R, v = R.verser(g)
-            r.ev("tirage", {"tour": k, "beneficiaire": v.beneficiaire, "ronde_balise": ronde, "alea": alea,
-                            "restants": restants, "at": maintenant})
+            R, v = R.verser(restants.index(ordre[k]))
+            if v.beneficiaire != ordre[k]:
+                raise AssertionError("le bénéficiaire payé n'est pas celui de l'ordre des tours")
             r.ev("ordre_versement", {"tour": k, "beneficiaire": v.beneficiaire, "brut": v.brut, "frais": v.frais,
                                      "net": v.net, "at": maintenant})
             r.ev("frais", {"tour": k, "montant": v.frais, "at": maintenant})

@@ -46,9 +46,8 @@ def handler(evenement, contexte):
             with db.transaction() as depot:
                 e = T.etat_depuis_evenements(depot.evenements(chaine))
             if e.statut == "active":
-                for k in range(len(e.versements) + 1, e.nb_membres + 1):
-                    if now >= e.limite(k):
-                        balise(tirage.ronde_balise(e.limite(k), genese, periode))
+                if not e.tirages:
+                    balise(tirage.ronde_du_demarrage(e.demarree_le, genese, periode))
             with db.transaction() as depot:
                 depot.verrouiller(chaine)
                 e = T.etat_depuis_evenements(depot.evenements(chaine))
