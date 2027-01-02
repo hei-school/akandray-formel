@@ -201,9 +201,9 @@ F15b — délai avant le premier tirage (bug B3, ajoutée en séance 2) :
 ∀T. Démarrée(T) → démarrage(T) ≤ échéance(T, 1) − Δ          Δ = 14 jours
 ```
 - **Δ = 14 jours est un choix humain, fait manuellement** : aucun outil ne peut le fixer, il dépend du client.
-- **Réglage** : variables d'environnement au déploiement, `PREMIERE_ECHEANCE_MIN_JOURS` (Δ, 14 par défaut, minimum 1)
-  et `PREMIERE_ECHEANCE_MAX_MOIS` (date la plus lointaine, 12 par défaut). Une valeur incorrecte arrête le déploiement.
-  Changer Δ s'applique aussi aux tontines encore en attente de membres. Les tests portent sur 14 et 12.
+- **Réglage** : variables d'environnement au déploiement, `PREMIERE_ECHEANCE_MIN_JOURS` (Δ, 14 par défaut, de 1 à 90)
+  et `PREMIERE_ECHEANCE_MAX_MOIS` (date la plus lointaine, 3 par défaut, de 1 à 4). Une valeur incorrecte arrête le déploiement.
+  Changer Δ s'applique aussi aux tontines encore en attente de membres. Les tests portent sur 14 et 3.
 - **Traduction** : `DELAI_DEMARRAGE` ; refus `admissions_closes` dans `admettre` et `repondre_invitation` (B4), `echeance_invalide` à la création,
   expiration dès `échéance(T,1) − Δ` ([src/akandray/core/tontine.py](../src/akandray/core/tontine.py)).
 - **Vérifié par** : scénario B3 ([seance-2/corrige/akandray.feature](../seance-2/corrige/akandray.feature)).

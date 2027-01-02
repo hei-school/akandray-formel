@@ -38,9 +38,9 @@ def essayer(env, *essais):
 
 
 @pytest.mark.parametrize("env, jours, derniere", [
-    ({}, 14, date(2028, 1, 2)),
+    ({}, 14, date(2027, 4, 2)),
     ({MIN: "1", MAX: "1"}, 1, date(2027, 2, 2)),
-    ({MIN: "30", MAX: "3"}, 30, date(2027, 4, 2)),
+    ({MIN: "90", MAX: "4"}, 90, date(2027, 5, 2)),
 ])
 def test_bornes_exactes(env, jours, derniere):
     premiere, un = date(2027, 1, 2) + timedelta(days=jours), timedelta(days=1)
@@ -48,8 +48,8 @@ def test_bornes_exactes(env, jours, derniere):
     assert r.stdout.split() == ["echeance_invalide", "ok", "ok", "echeance_invalide"], r.stderr
 
 
-@pytest.mark.parametrize("env", [{MIN: "0"}, {MIN: "-3"}, {MIN: ""}, {MIN: "14 jours"}, {MIN: "1.5"}, {MIN: "366"},
-                                 {MAX: "0"}, {MAX: "61"}, {MAX: "un"}, {MIN: "60", MAX: "1"},
+@pytest.mark.parametrize("env", [{MIN: "0"}, {MIN: "-3"}, {MIN: ""}, {MIN: "14 jours"}, {MIN: "1.5"}, {MIN: "91"},
+                                 {MAX: "0"}, {MAX: "5"}, {MAX: "un"}, {MIN: "29", MAX: "1"}, {MIN: "90"},
                                  {NMIN: "1"}, {NMAX: "21"}, {NMAX: ""}, {NMIN: "11"}, {NMAX: "2"}])
 def test_valeur_incorrecte_refusee_au_chargement(env):
     r = essayer(env)

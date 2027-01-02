@@ -44,8 +44,8 @@ def limite_reglable(nom: str, defaut: int, mini: int, maxi: int) -> int:
     return int(v)
 
 
-ECHEANCE_MIN_JOURS = limite_reglable("PREMIERE_ECHEANCE_MIN_JOURS", 14, 1, 365)
-ECHEANCE_MAX_MOIS = limite_reglable("PREMIERE_ECHEANCE_MAX_MOIS", 12, 1, 60)
+ECHEANCE_MIN_JOURS = limite_reglable("PREMIERE_ECHEANCE_MIN_JOURS", 14, 1, 90)
+ECHEANCE_MAX_MOIS = limite_reglable("PREMIERE_ECHEANCE_MAX_MOIS", 3, 1, 4)
 if ECHEANCE_MIN_JOURS > 28 * ECHEANCE_MAX_MOIS:   # un mois compte au moins 28 jours
     raise ValueError(f"PREMIERE_ECHEANCE_MIN_JOURS ({ECHEANCE_MIN_JOURS} jours) dépasse "
                      f"PREMIERE_ECHEANCE_MAX_MOIS ({ECHEANCE_MAX_MOIS} mois) : aucune date ne serait acceptée")

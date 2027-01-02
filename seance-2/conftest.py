@@ -4,7 +4,7 @@ import sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "src"))
 
-# Les tests portent sur les limites de référence (14 jours, 12 mois, 3 à 10 membres), pas sur un réglage local.
+# Les tests portent sur les limites de référence (14 jours, 3 mois, 3 à 10 membres), pas sur un réglage local.
 for _v in ("PREMIERE_ECHEANCE_MIN_JOURS", "PREMIERE_ECHEANCE_MAX_MOIS", "NB_MEMBRES_MIN", "NB_MEMBRES_MAX"):
     os.environ.pop(_v, None)
 

@@ -22,8 +22,8 @@ Limites réglables d'une tontine, à définir avant `make deployer` :
 
 | Variable d'environnement | Sens | Par défaut |
 |---|---|---|
-| `PREMIERE_ECHEANCE_MIN_JOURS` | première échéance au plus tôt : nombre de jours après aujourd'hui (1 à 365) | 14 |
-| `PREMIERE_ECHEANCE_MAX_MOIS` | première échéance au plus tard : nombre de mois après aujourd'hui (1 à 60) | 12 |
+| `PREMIERE_ECHEANCE_MIN_JOURS` | première échéance au plus tôt : nombre de jours après aujourd'hui (1 à 90) | 14 |
+| `PREMIERE_ECHEANCE_MAX_MOIS` | première échéance au plus tard : nombre de mois après aujourd'hui (1 à 4) | 3 |
 | `NB_MEMBRES_MIN` | nombre minimal de membres (2 à 20) | 3 |
 | `NB_MEMBRES_MAX` | nombre maximal de membres (2 à 20) | 10 |
 
