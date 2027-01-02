@@ -30,7 +30,7 @@ class Monde:
             self.admettre(i, MAINTENANT)
 
     def membre(self, k: int) -> str:
-        """Membre n° k, compté à partir de 1 (le trésorier est le membre 1)."""
+        """Membre n° k, compté à partir de 1 (le président est le membre 1)."""
         return self.users[k - 1]
 
     def etat(self):

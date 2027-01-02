@@ -62,7 +62,7 @@ class Monde:
         return self.appliquer(T.traiter_echeances(self.etat(), quand, balise, GEN, PER))
 
 
-def test_creation_parametres_definitifs_et_tresorier_membre():
+def test_creation_parametres_definitifs_et_president_membre():
     m = Monde()
     e = m.etat()
     assert e.membres == [m.tres] and e.statut == "en_attente"
@@ -80,7 +80,7 @@ def test_nb_membres_hors_bornes(n):
                         [(str(i), f"a{i}@b.mg") for i in range(12)], MAINTENANT)
 
 
-def test_seul_le_tresorier_admet_et_dans_la_limite_des_places():
+def test_seul_le_president_admet_et_dans_la_limite_des_places():
     m = Monde(n=5, nb_invites=6)
     autres = m.users[1:] + [str(uuid.uuid4()), str(uuid.uuid4())]
     for inv, u in zip(m.invites, autres):

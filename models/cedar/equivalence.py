@@ -13,7 +13,7 @@ Pourquoi l'exhaustion est une PREUVE ici (et pas un test) :
   3. `verifier_fragment` CONTRÔLE (sur l'AST JSON produit par Cedar lui-même)
      que les politiques n'utilisent que ces atomes, ces attributs et ces
      littéraux. Si une politique sort du fragment, l'outil refuse de conclure.
-On énumère même les combinaisons incohérentes (trésorier non membre...) :
+On énumère même les combinaisons incohérentes (président non membre...) :
 l'équivalence obtenue est donc plus forte que nécessaire.
 
 Base de confiance : le moteur Cedar de cedarpy (testé, non prouvé), l'AST
@@ -51,8 +51,8 @@ ACTIONS = {
 }
 
 # Abstraction : chemins d'attributs et littéraux autorisés.
-CHEMINS = {"resource.membres", "resource.statut", "resource.tresorier", "resource.invite", "resource.reponse", "resource.tontine",
-           "resource.tontine.tresorier", "resource.tontine.statut", "resource.tontine.membres",
+CHEMINS = {"resource.membres", "resource.statut", "resource.president", "resource.invite", "resource.reponse", "resource.tontine",
+           "resource.tontine.president", "resource.tontine.statut", "resource.tontine.membres",
            "resource.beneficiaire", "principal.admin"}
 LITTERAUX = set(STATUTS + REPONSES) - {"autre"}
 NOEUDS = {"&&", "||", "!", "==", "!=", "contains", ".", "Value", "Var", "if-then-else"}
@@ -72,7 +72,7 @@ def phi(a: str, v: dict) -> bool:
     if a == "repondre_invitation":
         return v["invite"] and v["reponse"] == "en_attente" and v["statut"] == "en_attente"
     if a == "admettre_membre":
-        return v["tresorier"] and v["reponse"] == "acceptee" and v["statut"] == "en_attente"
+        return v["president"] and v["reponse"] == "acceptee" and v["statut"] == "en_attente"
     if a == "confirmer_reception":
         return v["beneficiaire"]
     if a in ("enregistrer_versement", "enregistrer_remboursement", "voir_ordres"):
@@ -138,21 +138,21 @@ def verifier_fragment(texte: str) -> list[str]:
 
 def valuations(type_ressource: str):
     if type_ressource == "Tontine":
-        for membre, tresorier, admin, statut in itertools.product([0, 1], [0, 1], [0, 1], STATUTS):
-            yield dict(membre=membre, tresorier=tresorier, admin=admin, statut=statut,
+        for membre, president, admin, statut in itertools.product([0, 1], [0, 1], [0, 1], STATUTS):
+            yield dict(membre=membre, president=president, admin=admin, statut=statut,
                        invite=0, beneficiaire=0, reponse="autre")
     elif type_ressource == "Invitation":
-        for invite, tresorier, membre, admin, reponse, statut in itertools.product(
+        for invite, president, membre, admin, reponse, statut in itertools.product(
                 [0, 1], [0, 1], [0, 1], [0, 1], REPONSES, STATUTS):
-            yield dict(invite=invite, tresorier=tresorier, membre=membre, admin=admin, reponse=reponse,
+            yield dict(invite=invite, president=president, membre=membre, admin=admin, reponse=reponse,
                        statut=statut, beneficiaire=0)
     elif type_ressource in ("Versement", "Remboursement"):
-        for beneficiaire, tresorier, membre, admin in itertools.product([0, 1], [0, 1], [0, 1], [0, 1]):
-            yield dict(beneficiaire=beneficiaire if type_ressource == "Versement" else 0, tresorier=tresorier,
+        for beneficiaire, president, membre, admin in itertools.product([0, 1], [0, 1], [0, 1], [0, 1]):
+            yield dict(beneficiaire=beneficiaire if type_ressource == "Versement" else 0, president=president,
                        membre=membre, admin=admin, statut="active", invite=0, reponse="autre")
     else:
         for admin in (0, 1):
-            yield dict(admin=admin, membre=0, tresorier=0, statut="autre", invite=0, beneficiaire=0, reponse="autre")
+            yield dict(admin=admin, membre=0, president=0, statut="autre", invite=0, beneficiaire=0, reponse="autre")
 
 
 def entites(type_ressource: str, v: dict):
@@ -163,7 +163,7 @@ def entites(type_ressource: str, v: dict):
     es = [
         {"uid": P, "attrs": {"admin": bool(v["admin"])}, "parents": []},
         {"uid": X, "attrs": {"admin": False}, "parents": []},
-        {"uid": T, "attrs": {"tresorier": P if v["tresorier"] else X, "membres": membres, "statut": v["statut"]},
+        {"uid": T, "attrs": {"president": P if v["president"] else X, "membres": membres, "statut": v["statut"]},
          "parents": []},
         {"uid": {"type": "Plateforme", "id": "akandray"}, "attrs": {}, "parents": []},
     ]

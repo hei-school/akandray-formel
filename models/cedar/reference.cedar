@@ -18,7 +18,7 @@ permit (principal, action == Action::"repondre_invitation", resource)
          && resource.tontine.statut == "en_attente" };
 
 permit (principal, action == Action::"admettre_membre", resource)
-  when { principal == resource.tontine.tresorier && resource.reponse == "acceptee"
+  when { principal == resource.tontine.president && resource.reponse == "acceptee"
          && resource.tontine.statut == "en_attente" };
 
 permit (principal, action == Action::"confirmer_reception", resource)

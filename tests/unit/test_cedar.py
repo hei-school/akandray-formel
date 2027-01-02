@@ -29,13 +29,13 @@ def test_production_equivalente_a_phi():
 ELARGISSEMENTS = {
     "admin voit les tontines en clair": PROD + '\npermit (principal, action == Action::"voir_tontine", resource) '
                                                'when { principal.admin };',
-    "trésorier voit sans être membre": PROD + '\npermit (principal, action == Action::"voir_tontine", resource) '
-                                              'when { principal == resource.tresorier };',
-    "paramètres modifiables par le trésorier": PROD.replace(
+    "président voit sans être membre": PROD + '\npermit (principal, action == Action::"voir_tontine", resource) '
+                                              'when { principal == resource.president };',
+    "paramètres modifiables par le président": PROD.replace(
         'Action::"modifier_parametres", ', '') + '\npermit (principal, action == Action::"modifier_parametres", '
-                                                 'resource) when { principal == resource.tresorier };',
+                                                 'resource) when { principal == resource.president };',
     "admission sans acceptation": PROD.replace('unless { resource.reponse == "acceptee" }', 'unless { true }'),
-    "un membre admet": PROD.replace('when { principal == resource.tontine.tresorier }',
+    "un membre admet": PROD.replace('when { principal == resource.tontine.president }',
                                     'when { resource.tontine.membres.contains(principal) }'),
     "cotiser avant le démarrage": PROD.replace('unless { resource.statut == "active" }',
                                                'unless { resource.statut != "terminee" }'),
@@ -93,7 +93,7 @@ def test_differentiel_cedar_contre_phi(req):
     U = lambda u: {"type": "Utilisateur", "id": u}  # noqa: E731
     T = {"type": "Tontine", "id": "t"}
     es = [{"uid": U(u), "attrs": {"admin": u in admins}, "parents": []} for u in users]
-    es.append({"uid": T, "attrs": {"tresorier": U(tres), "membres": [U(m) for m in membres], "statut": statut},
+    es.append({"uid": T, "attrs": {"president": U(tres), "membres": [U(m) for m in membres], "statut": statut},
                "parents": []})
     es.append({"uid": {"type": "Plateforme", "id": "akandray"}, "attrs": {}, "parents": []})
     r = {"Tontine": T, "Plateforme": {"type": "Plateforme", "id": "akandray"},
@@ -104,7 +104,7 @@ def test_differentiel_cedar_contre_phi(req):
     es.append({"uid": {"type": "Versement", "id": "v"}, "attrs": {"tontine": T, "beneficiaire": U(benef)},
                "parents": []})
     es.append({"uid": {"type": "Remboursement", "id": "rb"}, "attrs": {"tontine": T}, "parents": []})
-    v = dict(membre=p in membres, tresorier=p == tres, admin=p in admins, statut=statut, invite=p == invite,
+    v = dict(membre=p in membres, president=p == tres, admin=p in admins, statut=statut, invite=p == invite,
              reponse=reponse, beneficiaire=p == benef)
     res = cedarpy.is_authorized({"principal": U(p), "action": {"type": "Action", "id": a}, "resource": r,
                                  "context": {}}, PROD, es, schema=EQ.SCHEMA)

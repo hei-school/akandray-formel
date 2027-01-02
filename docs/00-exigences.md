@@ -19,8 +19,8 @@ Légende : **P** preuve (Dafny) · **MC** vérification de modèle (TLC, ProVeri
 | E8 | Un membre qui voit la référence d'un autre ne peut pas se la faire créditer | oui | non | argent | **MC** (TLC) + TP | F7 **faible** | **Partiel** : vrai seulement si le payeur déclare en premier (`decision_sync.py`) ; Vola ne dit pas qui a payé |
 | E9 | Vola ne sert qu'à recevoir ; versement manuel avec enregistrement de la référence ; confirmation par le bénéficiaire | oui | non | argent | TP + **Éq** (qui peut enregistrer/confirmer) | F10 | `api.py`, `policies.cedar` |
 | E10 | Nombre de membres 3..10 par défaut, réglable dans 2..20 ; nom, minimum, N définitifs | oui | non | confiance | **Éq** + **C** + TP | F14, F15 | `un_creation_par_chaine`, φ(modifier)=⊥ |
-| E11 | Seul le trésorier admet, tant qu'il reste des places ; démarrage à N ; personne ne rejoint ni ne quitte ensuite | oui | non | confiance | **Éq** + **C** + TP | F10, F15 | `policies.cedar`, `evenement_regles` |
-| E12 | Le trésorier n'a aucun autre droit, ne voit rien de plus | oui | non | confiance | **Éq** | F10 | équivalence Cedar (le trésorier non membre ne voit rien) |
+| E11 | Seul le président admet, tant qu'il reste des places ; démarrage à N ; personne ne rejoint ni ne quitte ensuite | oui | non | confiance | **Éq** + **C** + TP | F10, F15 | `policies.cedar`, `evenement_regles` |
+| E12 | Le président n'a aucun autre droit, ne voit rien de plus | oui | non | confiance | **Éq** | F10 | équivalence Cedar (le président non membre ne voit rien) |
 | E13 | Toutes les invitations à la création, aucune ensuite | oui | non | faible | TP | — | `creer_tontine` (aucune route d'invitation ultérieure) |
 | E14 | Chaque membre voit membres, calendrier, bénéficiaires, chaque cotisation avec nom et montant, et peut vérifier la cagnotte | oui | non | confiance | TP + vérification **dans le navigateur** | F2, F3, F8, F13 | `vue_membre`, `web/app.js` |
 | E15 | Les autres utilisateurs voient tous les événements, anonymisés, pseudonymes recalculés à chaque connexion | oui | non | données, confiance | **TP par paires** (non-interférence) | F11 | `pseudonymes.py` |
@@ -39,7 +39,7 @@ Légende : **P** preuve (Dafny) · **MC** vérification de modèle (TLC, ProVeri
 
 | Ambiguïté | Choix | Conséquence |
 |---|---|---|
-| Cotisations « mensuelles » | **Changement du cahier des charges** (2 janvier 2027, en rouge dans le PDF) : le trésorier choisit 3 à 30 jours, ou un mois | Une tontine de 10 membres peut durer 10 mois ou un mois |
+| Cotisations « mensuelles » | **Changement du cahier des charges** (2 janvier 2027, en rouge dans le PDF) : le président choisit 3 à 30 jours, ou un mois | Une tontine de 10 membres peut durer 10 mois ou un mois |
 | « Il n'y a pas d'ordre de passage fixé à l'avance » | **Changement du cahier des charges** (2 janvier 2027, en rouge dans le PDF) : l'ordre est tiré au démarrage et connu de tous | Chacun peut s'organiser ; en contrepartie, un membre sait dès le départ s'il sera servi tôt ou tard |
 | Frais « égaux à la durée en mois » si l'échéance n'est plus mensuelle ? | **N % pour N membres**, quelle que soit la durée (même décision) | 10 membres tous les 3 jours : 10 %, et non 1 % |
 | « payer la cotisation manquée en plus de la suivante » : dette par mois ou cumulative ? | **Cumulative** : en retard au tour k ⇔ payé avant l'échéance k < k·min | Un paiement d'avance couvre les mois suivants |

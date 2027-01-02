@@ -109,7 +109,7 @@ const vues = {
     const d = await appel("GET", "/moi");
     const tontines = d.tontines.length ? d.tontines.map((x) => h("div", { class: "carte" },
       h("a", { href: "#/tontine/" + x.id }, h("strong", {}, x.nom)), " ",
-      h("span", { class: "etiquette" }, t("statut_" + x.statut)), x.tresorier ? h("span", { class: "doux" }, " · " + t("tresorier")) : null,
+      h("span", { class: "etiquette" }, t("statut_" + x.statut)), x.president ? h("span", { class: "doux" }, " · " + t("president")) : null,
       h("div", { class: "doux" }, `${x.membres}/${x.nb_membres} ${t("membres").toLowerCase()}`))) : [h("p", { class: "doux" }, t("aucune"))];
     const invitations = d.invitations.map((i) => h("div", { class: "carte" },
       h("strong", {}, i.tontine), h("div", { class: "doux" }, `${ar(i.montant_min)} · ${rythme(i.duree_echeance)} · ${i.nb_membres} ${t("membres").toLowerCase()} · ${i.places_restantes} ${t("places")}`),
@@ -160,7 +160,7 @@ const vues = {
       return brut === x.brut && frais === x.frais && x.net === brut - frais;
     };
     afficher(h("h1", {}, v.nom), h("p", {}, h("span", { class: "etiquette" }, t("statut_" + v.statut)), " ",
-      h("span", { class: "doux" }, `${ar(v.montant_min)} · ${rythme(v.duree_echeance)} · ${t("frais")} ${v.frais_pourcentage} % · ${t("tresorier")} : ${v.tresorier}`)),
+      h("span", { class: "doux" }, `${ar(v.montant_min)} · ${rythme(v.duree_echeance)} · ${t("frais")} ${v.frais_pourcentage} % · ${t("president")} : ${v.president}`)),
       retards,
       v.statut === "active" ? [h("h2", {}, t("declarer")), formulaire([...champ("reference", "reference", "text", { autocapitalize: "characters" }),
         h("p", {}, h("button", { type: "submit" }, t("envoyer")))], async (d) => {

@@ -98,7 +98,7 @@ def test_scenario_complet(env):
         inv = next(i for i in moi["invitations"] if i["tontine"] == f"Tontine {suffixe}")
         g["inv"] = inv["invitation_id"]
         assert api(env, "POST", f"/invitations/{g['inv']}/reponse", g["jeton"], accepte=True)[0] == 200
-    # Un membre ordinaire ne peut pas admettre ; le trésorier si.
+    # Un membre ordinaire ne peut pas admettre ; le président si.
     assert api(env, "POST", f"/invitations/{gens[2]['inv']}/admission", gens[1]["jeton"])[0] == 404
     for g in gens[1:5]:
         assert api(env, "POST", f"/invitations/{g['inv']}/admission", tres["jeton"])[0] == 200
@@ -107,7 +107,7 @@ def test_scenario_complet(env):
     s, vue = api(env, "GET", f"/tontines/{tid}", tres["jeton"])
     assert vue["statut"] == "active" and len(vue["membres"]) == 5
 
-    # --- Paramètres définitifs (F14) : même le trésorier ne peut rien modifier
+    # --- Paramètres définitifs (F14) : même le président ne peut rien modifier
     assert api(env, "PATCH", f"/tontines/{tid}", tres["jeton"], montant_min=1)[0] == 404
 
     # --- Non-interférence des erreurs (F11) : non-membre vs tontine inexistante => réponses identiques

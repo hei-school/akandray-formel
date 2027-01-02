@@ -48,12 +48,12 @@ def entite_tontine(depot, tid: str) -> tuple[dict, list, T.EtatTontine | None]:
     ref = {"type": "Tontine", "id": tid}
     evs = depot.evenements(db.chaine_tontine(tid)) if RE_UUID.match(tid) else []
     if not evs:
-        return ref, [{"uid": ref, "attrs": {"tresorier": AUCUN, "membres": [], "statut": "inexistante"},
+        return ref, [{"uid": ref, "attrs": {"president": AUCUN, "membres": [], "statut": "inexistante"},
                       "parents": []}], None
     e = T.etat_depuis_evenements(evs)
-    ents = [{"uid": ref, "attrs": {"tresorier": U(e.tresorier), "membres": [U(m) for m in e.membres],
+    ents = [{"uid": ref, "attrs": {"president": U(e.president), "membres": [U(m) for m in e.membres],
                                    "statut": e.statut}, "parents": []}]
-    ents += [{"uid": U(m), "attrs": {"admin": False}, "parents": []} for m in set(e.membres) | {e.tresorier}]
+    ents += [{"uid": U(m), "attrs": {"admin": False}, "parents": []} for m in set(e.membres) | {e.president}]
     return ref, ents, e
 
 

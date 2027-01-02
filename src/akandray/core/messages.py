@@ -46,7 +46,7 @@ MODELES = {
         "tire_au_sort": "Akandray: Vaovao tsara {nom}! Ianao no mahazo ny vola iombonana amin'ny « {tontine} » "
                         "amin'ity fihodinana ity: {net} Ar, alefa amin'ny Orange Money avy amin'ny laharan'i Akandray. "
                         "Aza adino ny manamarina ny fahazoana ao amin'ny fampiharana.",
-        "invitation": "Akandray: Nasaina hiditra ao amin'ny tontine « {tontine} » ({nb_membres} mpikambana) "
+        "invitation": "Akandray: Nasaina hiditra ao amin'ny akandray « {tontine} » ({nb_membres} mpikambana) "
                       "ianao. Misoratra anarana amin'ny fampiharana Akandray mba hamaly.",
     },
 }

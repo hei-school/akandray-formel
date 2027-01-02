@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from akandray.core import tontine as T
+from akandray.core.messages import MODELES
 from akandray.lambdas.api import limites
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -38,3 +39,13 @@ def test_les_limites_affichees_sont_celles_du_code(langue):
         assert attendues <= limites(code).keys()   # chaque valeur citée est bien envoyée par l'API
     for borne in (T.MONTANT_MIN_PLANCHER, T.MONTANT_MIN_PLAFOND):
         assert f"{borne:,} Ar".replace(",", " ") in m["montant_invalide"]
+
+
+def test_en_malgache_on_dit_akandray_et_filoha():
+    """« Tontine » se dit « akandray » ; le président est « filoha »."""
+    source = (RACINE / "web" / "i18n.js").read_text("utf-8")
+    blocs = re.findall(r"^  mg: \{\n(.*?)^  \}", source, re.S | re.M)
+    textes = [t for b in blocs for t in re.findall(r'"([^"]*)"', b)]
+    textes += [re.sub(r"\{\w+\}", "", t) for t in MODELES["mg"].values()]
+    assert len(blocs) == 2 and "Filoha" in textes
+    assert [t for t in textes if re.search("tontine|mpitahiry", t, re.I)] == []

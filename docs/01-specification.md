@@ -152,12 +152,12 @@ refuse tout satisfait l'implication). `φ`, sans quantificateur :
 | declarer_cotisation | `p ∈ r.membres ∧ r.statut = active` |
 | modifier_parametres, retirer_membre, quitter_tontine | `⊥` |
 | repondre_invitation | `p = r.invité ∧ r.réponse = en_attente ∧ r.tontine.statut = en_attente` |
-| admettre_membre | `p = r.tontine.trésorier ∧ r.réponse = acceptée ∧ r.tontine.statut = en_attente` |
+| admettre_membre | `p = r.tontine.président ∧ r.réponse = acceptée ∧ r.tontine.statut = en_attente` |
 | confirmer_reception | `p = r.bénéficiaire` |
 | enregistrer_versement, enregistrer_remboursement, voir_ordres | `p.admin` |
 | creer_tontine, voir_flux | `⊤` |
 
-Conséquences : le trésorier ne voit rien de plus que les membres ; l'administrateur ne
+Conséquences : le président ne voit rien de plus que les membres ; l'administrateur ne
 voit **pas** les tontines en clair ; personne ne modifie les paramètres.
 - **Traduction** : [models/cedar/reference.cedar](../models/cedar/reference.cedar) (transcription littérale) ; [src/akandray/authz/policies.cedar](../src/akandray/authz/policies.cedar) (production).
 - **Vérifié par** : [models/cedar/equivalence.py](../models/cedar/equivalence.py) — preuve par exhaustion (934 requêtes abstraites), avec contrôle syntaxique du fragment ; élargissements rejetés ; test différentiel sur entités concrètes ([tests/unit/test_cedar.py](../tests/unit/test_cedar.py)).
@@ -198,10 +198,10 @@ Conséquence de F12 + « une seule création par chaîne » (index `un_creation_
 ## F15 — Adhésion
 
 ```
-membre(u,T) ↔ u = trésorier(T) ∨ ∃i. invité(i,u,T) ∧ accepte(i) ∧ admis(i)
+membre(u,T) ↔ u = président(T) ∨ ∃i. invité(i,u,T) ∧ accepte(i) ∧ admis(i)
 |Membres(T)| ≤ N(T) ;  démarrée(T) ↔ |Membres(T)| = N(T) ;  démarrée(T) → aucune admission ultérieure
 ```
-- **Vérifié par** : déclencheur `evenement_regles` (pgTAP) ; `test_seul_le_tresorier_admet_et_dans_la_limite_des_places` ; e2e.
+- **Vérifié par** : déclencheur `evenement_regles` (pgTAP) ; `test_seul_le_president_admet_et_dans_la_limite_des_places` ; e2e.
 
 F15b — délai avant le premier tirage (bug B3, ajoutée en séance 2) :
 ```

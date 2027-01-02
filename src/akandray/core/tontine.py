@@ -124,7 +124,7 @@ class EtatTontine:
     montant_min: int
     premiere_echeance: date
     nb_membres: int
-    tresorier: str
+    president: str
     cree_le: int
     duree_echeance: int | str = calendrier.MOIS      # jours entre deux échéances, ou « mois »
     invitations: dict[str, Invitation] = field(default_factory=dict)
@@ -166,7 +166,7 @@ def etat_depuis_evenements(evenements: list[tuple[str, dict]]) -> EtatTontine:
         raise ValueError("une chaîne de tontine commence par sa création")
     _, c = evenements[0]
     e = EtatTontine(c["tontine_id"], c["nom"], c["montant_min"], date.fromisoformat(c["premiere_echeance"]),
-                    c["nb_membres"], c["tresorier"], c["at"],
+                    c["nb_membres"], c["president"], c["at"],
                     c.get("duree_echeance", calendrier.MOIS))   # absente des anciennes tontines : mensuelles
     for i in c["invitations"]:
         e.invitations[i] = Invitation(i)
@@ -260,7 +260,7 @@ def dates_possibles(aujourd_hui: date, duree: int | str) -> tuple[date, date]:
     return au_plus_tot, calendrier.ajouter_durees(au_plus_tot, duree, 1)
 
 
-def creer_tontine(tontine_id: str, tresorier: str, contacts_tresorier: set[str], nom: str, montant_min: int,
+def creer_tontine(tontine_id: str, president: str, contacts_president: set[str], nom: str, montant_min: int,
                   premiere_echeance: date, nb_membres: int, invitations: list[tuple[str, str]],
                   maintenant: int, duree_echeance: int | str = calendrier.MOIS) -> tuple[Resultat, dict[str, str]]:
     """Renvoie le résultat et la table invitation_id -> contact normalisé (données personnelles)."""
@@ -279,15 +279,15 @@ def creer_tontine(tontine_id: str, tresorier: str, contacts_tresorier: set[str],
     contacts: dict[str, str] = {}
     for inv_id, contact in invitations:
         c = normaliser_contact(contact)
-        if c in contacts.values() or c in contacts_tresorier:
+        if c in contacts.values() or c in contacts_president:
             raise Refus("invitation_en_double")
         contacts[inv_id] = c
     r = Resultat()
     r.ev("creation", {"tontine_id": tontine_id, "nom": nom, "montant_min": montant_min,
                       "premiere_echeance": premiere_echeance.isoformat(),
                       "duree_echeance": duree_echeance, "nb_membres": nb_membres,
-                      "tresorier": tresorier, "invitations": list(contacts), "at": maintenant})
-    r.ev("admission", {"invitation_id": None, "membre": tresorier, "rang": 1, "at": maintenant})
+                      "president": president, "invitations": list(contacts), "at": maintenant})
+    r.ev("admission", {"invitation_id": None, "membre": president, "rang": 1, "at": maintenant})
     for inv_id in contacts:
         r.notif(Notification(f"invitation:{inv_id}", f"invitation:{inv_id}", "invitation",
                              {"tontine": nom, "nb_membres": nb_membres}))
@@ -314,7 +314,7 @@ def repondre_invitation(e: EtatTontine, invitation_id: str, utilisateur: str, ac
 
 
 def admettre(e: EtatTontine, invitation_id: str, demandeur: str, maintenant: int) -> Resultat:
-    if demandeur != e.tresorier:
+    if demandeur != e.president:
         raise Refus("interdit")
     if e.statut != "en_attente":
         raise Refus("tontine_deja_demarree")

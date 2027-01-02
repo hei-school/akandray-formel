@@ -28,7 +28,7 @@ Limites réglables d'une tontine, à définir avant `make deployer` :
 
 Le nombre de membres fixe aussi les frais (N %) : 20 membres = 20 % de frais.
 
-La durée entre deux échéances est choisie par le trésorier à la création : de 3 à 30 jours, ou tous les
+La durée entre deux échéances est choisie par le président à la création : de 3 à 30 jours, ou tous les
 mois à la même date. La première échéance tombe au plus tard une durée après la date la plus proche possible.
 
 LocalStack est épinglé sur **4.14.0**, dernière version avant les versions 2026.x qui

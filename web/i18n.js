@@ -2,12 +2,12 @@
 // Exigence floue => revue humaine : la traduction malgache est à faire relire.
 window.T = {
   mg: {
-    pied: "Akandray — tontine tsy mila mihaona, aloa amin'ny Orange Money.",
+    pied: "Akandray tsy mila mihaona, aloa amin'ny Orange Money.",
     deconnexion: "Hivoaka", connexion: "Hiditra", inscription: "Hisoratra anarana",
     identifiant: "Mailaka na laharana finday", mdp: "Teny miafina (10 litera farafahakeliny)",
     nom: "Anarana", email: "Mailaka", telephone: "Laharana Orange Money", langue_pref: "Fiteny",
     pas_de_compte: "Tsy manana kaonty?", deja_compte: "Efa manana kaonty?",
-    mes_tontines: "Ny tontine-ko", aucune: "Mbola tsy misy.", creer: "Hamorona tontine",
+    mes_tontines: "Ny akandraiko", aucune: "Mbola tsy misy.", creer: "Hamorona akandray",
     invitations: "Fanasana", accepter: "Ekena", refuser: "Lavina", a_admettre: "Miandry ny fanekenao",
     admettre: "Ampidirina", places: "toerana sisa", membres: "Mpikambana", echeances: "Daty farany",
     cotisations: "Anjara voaray", tirages: "Nahazo ny vola iombonana", versements: "Fandefasana vola",
@@ -17,7 +17,7 @@ window.T = {
     verifier: "Hamarino ny tantara", chaine_ok: "Marina ny tantara rehetra, mifanaraka amin'ny vakizoro voatahiry.",
     chaine_ko: "Tsy mifanaraka ny tantara!", frais: "Sarany", brut: "Vola voaangona", net: "Vola alefa",
     confirmer_reception: "Voaraiko ny vola", flux: "Zava-nitranga rehetra (tsy misy anarana)",
-    nom_tontine: "Anaran'ny tontine", montant_min: "Anjara farafahakeliny (Ar)", premiere: "Daty farany voalohany",
+    nom_tontine: "Anaran'ny akandray", montant_min: "Anjara farafahakeliny (Ar)", premiere: "Daty farany voalohany",
     premiere_aide: "Eo anelanelan'ny {tot} sy {tard}.", duree: "Elanelana eo amin'ny daty farany roa",
     chaque_mois: "Isam-bolana (daty mitovy)", chaque_n_jours: "Isaky ny {n} andro",
     nb_membres: "Isan'ny mpikambana ({min_membres} hatramin'ny {max_membres})", invites: "Namana asaina (mailaka na laharana, iray isaky ny andalana)",
@@ -26,8 +26,8 @@ window.T = {
     statut_en_attente: "Miandry mpikambana", statut_active: "Mandeha", statut_terminee: "Vita", statut_expiree: "Lany daty",
     admin: "Fitantanana", ordres: "Vola halefa", ref_orange: "Laharan'ny fandefasana Orange",
     erreur: "Nisy olana. Andramo indray azafady.", tirage_ok: "Mifanaraka amin'ny kajy ny filaharana",
-    ordre_tours: "Filaharan'ny mpahazo vola", ordre_attente: "Hatao antsapaka ny filaharana, minitra vitsy aorian'ny fanombohan'ny tontine.",
-    tresorier: "Mpitahiry", ma_tontine: "Ahy"
+    ordre_tours: "Filaharan'ny mpahazo vola", ordre_attente: "Hatao antsapaka ny filaharana, minitra vitsy aorian'ny fanombohan'ny akandray.",
+    president: "Filoha", ma_tontine: "Ahy"
   },
   fr: {
     pied: "Akandray — la tontine sans réunion, payée par Orange Money.",
@@ -55,7 +55,7 @@ window.T = {
     admin: "Administration", ordres: "Versements à effectuer", ref_orange: "Référence de l'envoi Orange",
     erreur: "Un problème est survenu. Merci de réessayer.", tirage_ok: "Ordre des tours conforme au calcul du tirage",
     ordre_tours: "Ordre des tours", ordre_attente: "L'ordre sera tiré au sort quelques minutes après le démarrage de la tontine.",
-    tresorier: "Trésorier", ma_tontine: "Moi"
+    president: "Président", ma_tontine: "Moi"
   }
 };
 
@@ -68,7 +68,7 @@ window.ERREURS = {
     duree_invalide: "Tsy mety ny elanelan'ny daty farany. {min_duree} hatramin'ny {max_duree} andro, na isam-bolana, no ekena.",
     montant_invalide: "Tsy mety ny anjara farafahakeliny. Isa feno eo anelanelan'ny 100 Ar sy 10 000 000 Ar no ekena.",
     nb_membres_invalide: "Tsy mety ny isan'ny mpikambana. {min_membres} hatramin'ny {max_membres} no ekena.",
-    invitations_insuffisantes: "Tsy mety ny isan'ny namana asaina. Asao izay ampy hamenoana ny tontine : ny isan'ny mpikambana ahena iray farafahakeliny (efa isaina ianao) ; 30 no farafahabetsany.",
+    invitations_insuffisantes: "Tsy mety ny isan'ny namana asaina. Asao izay ampy hamenoana ny akandray : ny isan'ny mpikambana ahena iray farafahakeliny (efa isaina ianao) ; 30 no farafahabetsany.",
     invitation_en_double: "Misy namana voasoratra indroa, na ny mailakao na ny laharanao mihitsy no ao anaty lisitra. Esory izany.",
     contact_invalide: "Misy mailaka na laharana finday diso ao amin'ny namana asaina. Ohatra : rasoa@example.com na 032 12 345 67, iray isaky ny andalana.",
     nom_invalide: "Tsy mety ny anarana. Tsy azo avela ho banga izy, ary 60 litera farafahabetsany.",
@@ -83,13 +83,13 @@ window.ERREURS = {
     introuvable: "Tsy hita izany, na tsy manana alalana hijery azy ianao.",
     reference_invalide: "Diso ny laharana Orange. Litera, isa, teboka na tsipika 6 hatramin'ny 40 no ekena, tsy misy elanelana. Adikao araka ny ao amin'ny SMS, ohatra MP261129.1234.A12345.",
     deja_declaree: "Efa nambaranao io fandoavana io.",
-    tontine_non_active: "Tsy mandeha io tontine io : mbola tsy nanomboka, na efa vita, na lany daty.",
-    tontine_non_demarree: "Mbola tsy nanomboka io tontine io.",
-    tontine_deja_demarree: "Tsy azo idirana intsony io tontine io : efa nanomboka, na lany daty.",
+    tontine_non_active: "Tsy mandeha io akandray io : mbola tsy nanomboka, na efa vita, na lany daty.",
+    tontine_non_demarree: "Mbola tsy nanomboka io akandray io.",
+    tontine_deja_demarree: "Tsy azo idirana intsony io akandray io : efa nanomboka, na lany daty.",
     admissions_closes: "Nikatona ny fidirana : latsaka ny {min_jours} andro sisa alohan'ny daty farany voalohany.",
     invitation_indisponible: "Tsy azo ampiasaina intsony io fanasana io : efa nisy valiny, na efa voaray ny mpikambana.",
-    deja_membre: "Efa mpikambana amin'io tontine io izy.",
-    complet: "Feno ny tontine : tsy misy toerana intsony.",
+    deja_membre: "Efa mpikambana amin'io akandray io izy.",
+    complet: "Feno ny akandray : tsy misy toerana intsony.",
     versement_non_execute: "Mbola tsy voarakitra ho lasa io vola io, ka tsy azo hamafisina ny fandraisana azy.",
     deja_confirme: "Efa nohamafisina ny fandraisana io vola io.",
     ordre_inexistant: "Tsy misy vola tokony halefa mifanaraka amin'izany.",

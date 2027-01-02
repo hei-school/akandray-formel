@@ -2,7 +2,7 @@
 // la Lambda d'autorisation (point de décision), jamais fournis par l'appelant.
 entity Utilisateur = { admin: Bool };
 entity Plateforme;
-entity Tontine = { tresorier: Utilisateur, membres: Set<Utilisateur>, statut: String };
+entity Tontine = { president: Utilisateur, membres: Set<Utilisateur>, statut: String };
 entity Invitation = { tontine: Tontine, invite: Utilisateur, reponse: String };
 entity Versement = { tontine: Tontine, beneficiaire: Utilisateur };
 entity Remboursement = { tontine: Tontine };

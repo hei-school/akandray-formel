@@ -86,7 +86,7 @@ def cle_session(sid: str) -> bytes:
 
 def vue_membre(depot, e: T.EtatTontine, moi: str) -> dict:
     """Ce que voit un membre : tout, en clair, au fur et à mesure (pas les retards des autres)."""
-    noms = depot.noms(list(set(e.membres) | {e.tresorier}))
+    noms = depot.noms(list(set(e.membres) | {e.president}))
     chaine = db.chaine_tontine(e.id)
     tete = depot.tete(chaine)
     cotisations = [{"membre": noms.get(c.membre, "?"), "montant": c.montant, "tour": c.tour,
@@ -101,7 +101,7 @@ def vue_membre(depot, e: T.EtatTontine, moi: str) -> dict:
     tour_ouvert = len(e.versements) + 1
     return {
         "id": e.id, "nom": e.nom, "montant_min": e.montant_min, "nb_membres": e.nb_membres, "statut": e.statut,
-        "frais_pourcentage": e.nb_membres, "tresorier": noms.get(e.tresorier),
+        "frais_pourcentage": e.nb_membres, "president": noms.get(e.president),
         "membres": [{"id": m, "nom": noms.get(m, "?"), "rang": i + 1} for i, m in enumerate(e.membres)],
         "duree_echeance": e.duree_echeance, "echeances": [d.isoformat() for d in e.echeances()],
         "cotisations": cotisations,
@@ -151,7 +151,7 @@ def route(evenement: dict):
             for c in depot.tontines_de(moi):
                 e = T.etat_depuis_evenements(depot.evenements(c))
                 tontines.append({"id": e.id, "nom": e.nom, "statut": e.statut, "nb_membres": e.nb_membres,
-                                 "membres": len(e.membres), "tresorier": e.tresorier == moi})
+                                 "membres": len(e.membres), "president": e.president == moi})
             invitations = []
             for inv, tid in depot.invitations_pour({pers["email"], pers["telephone"]}):
                 e = T.etat_depuis_evenements(depot.evenements(db.chaine_tontine(tid)))
@@ -162,11 +162,11 @@ def route(evenement: dict):
                                         "duree_echeance": e.duree_echeance,
                                         "places_restantes": e.nb_membres - len(e.membres),
                                         "ma_reponse": i.reponse})
-            # Pour le trésorier : invités qui ont accepté et attendent son admission
+            # Pour le président : invités qui ont accepté et attendent son admission
             a_admettre = []
             for c in depot.tontines_de(moi):
                 e = T.etat_depuis_evenements(depot.evenements(c))
-                if e.tresorier == moi and e.statut == "en_attente":
+                if e.president == moi and e.statut == "en_attente":
                     noms = depot.noms([i.utilisateur for i in e.invitations.values() if i.utilisateur])
                     a_admettre += [{"tontine_id": e.id, "tontine": e.nom, "invitation_id": i.id,
                                     "nom": noms.get(i.utilisateur, "?")}

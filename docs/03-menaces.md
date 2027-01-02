@@ -10,7 +10,7 @@ formule qui la couvre, ou est déclarée **non couverte**.
 | Externe (non inscrit) | le réseau (Dolev–Yao) | tout le trafic chiffré | casser TLS, voir quoi que ce soit sans compte |
 | Utilisateur non membre | son compte, ses requêtes | flux anonymisé, temps de réponse, messages d'erreur | identifier une tontine ou ses membres (F11) |
 | Membre malhonnête | son compte, ses déclarations | tout ce que voit un membre, les références des autres s'il les voit | recevoir deux fois (F1). **Peut** se faire créditer le paiement d'un autre en déclarant sa référence avant lui (F7 faible) |
-| Trésorier malhonnête | admission des membres | comme un membre | modifier les paramètres, retirer un membre, toucher l'argent (F10, F14) |
+| Président malhonnête | admission des membres | comme un membre | modifier les paramètres, retirer un membre, toucher l'argent (F10, F14) |
 | Compte volé | jeton d'un membre (12 h) | comme ce membre | signer de nouveaux jetons, agir sur d'autres tontines |
 | Administrateur de la base | la base (superutilisateur) | tout | falsifier l'historique **sans être détecté** (F13 + ancrage S3) |
 | Administrateur Akandray (applicatif) | ordres de versement | numéros et montants des ordres | voir les tontines en clair (F10), choisir le bénéficiaire (F8) |

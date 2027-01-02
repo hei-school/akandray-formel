@@ -12,14 +12,14 @@ permit (principal, action in [Action::"voir_tontine", Action::"voir_journal", Ac
 forbid (principal, action == Action::"declarer_cotisation", resource)
   unless { resource.statut == "active" };
 
-// --- Invitations : l'invité répond, seul le trésorier admet ----------------
+// --- Invitations : l'invité répond, seul le président admet ----------------
 @id("invite-repond")
 permit (principal, action == Action::"repondre_invitation", resource)
   when { principal == resource.invite };
 
-@id("tresorier-admet")
+@id("president-admet")
 permit (principal, action == Action::"admettre_membre", resource)
-  when { principal == resource.tontine.tresorier };
+  when { principal == resource.tontine.president };
 
 @id("invitations-avant-demarrage")
 forbid (principal, action in [Action::"repondre_invitation", Action::"admettre_membre"], resource)

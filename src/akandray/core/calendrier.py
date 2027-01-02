@@ -5,7 +5,7 @@ coûterait cher pour un échec peu coûteux et visible de tous => tests de propr
 (tests/unit/test_calendrier.py).
 
 Règle : échéance(k) = première échéance + (k-1) durées. La durée est choisie par le
-trésorier : 3 à 30 jours, ou « mois ». Pour « mois », c'est l'anniversaire mensuel
+président : 3 à 30 jours, ou « mois ». Pour « mois », c'est l'anniversaire mensuel
 (même date chaque mois), en partant TOUJOURS de la première date (pas de dérive : 31 janv -> 28/29 févr -> 31 mars), le jour étant
 ramené au dernier jour du mois si besoin. Une échéance est l'instant 23:59:59,
 heure de Madagascar (UTC+3, pas d'heure d'été), du jour de l'échéance.
